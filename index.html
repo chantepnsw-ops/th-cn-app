@@ -1,0 +1,2451 @@
+<!DOCTYPE html>
+<html lang="th" class="antialiased">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="แปลไทย-จีน">
+    <meta name="theme-color" content="#2563EB" id="metaThemeColor">
+    <title>แปลไทย ↔ จีน — Smart Context Translator</title>
+
+    <!-- Inline SVG Favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563EB'/%3E%3Cstop offset='100%25' stop-color='%234F46E5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='120' fill='url(%23g)'/%3E%3Ctext x='256' y='244' font-size='224' font-weight='700' text-anchor='middle' dominant-baseline='central' fill='white' font-family='sans-serif'%3E%E8%AF%91%3C/text%3E%3Ctext x='256' y='406' font-size='48' font-weight='700' text-anchor='middle' fill='rgba(255,255,255,0.92)' font-family='sans-serif'%3E%E0%B9%81%E0%B8%9B%E0%B8%A5%E0%B9%84%E0%B8%97%E0%B8%A2-%E0%B8%88%E0%B8%B5%E0%B8%99%3C/text%3E%3C/svg%3E">
+
+    <!-- Tailwind CSS CDN & Dark Mode Config -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans Thai"', '"Inter"', '"Noto Sans SC"', 'system-ui', '-apple-system', 'sans-serif'],
+                        heading: ['"Prompt"', '"Noto Sans Thai"', 'sans-serif'],
+                        zh: ['"Noto Sans SC"', '"Noto Sans Thai"', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- Google Fonts: Prompt, Noto Sans Thai, Noto Sans SC, Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --badge-offset: 0px;
+        }
+        body {
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+        .safe-top {
+            padding-top: max(0.75rem, env(safe-area-inset-top));
+        }
+        .badge-safe-bottom {
+            padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px) + var(--badge-offset, 0px));
+        }
+        .app-shell-convo {
+            height: 100dvh;
+            max-height: 100dvh;
+            overflow: hidden;
+        }
+        .convo-scroll-area {
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior-y: contain;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Smooth jump-to-latest pill */
+        .jump-latest-btn {
+            transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .jump-latest-hidden {
+            opacity: 0;
+            transform: translate(-50%, 16px) scale(0.95);
+            pointer-events: none;
+        }
+        .jump-latest-visible {
+            opacity: 1;
+            transform: translate(-50%, 0) scale(1);
+            pointer-events: auto;
+        }
+        /* Listening Pulse Animation */
+        @keyframes micWave {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.55); }
+            50% { box-shadow: 0 0 0 14px rgba(225, 29, 72, 0); }
+        }
+        .mic-recording {
+            animation: micWave 1.25s infinite;
+        }
+        /* Typing Dots Animation */
+        @keyframes dotBounce {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+        .typing-dot {
+            animation: dotBounce 1.2s infinite ease-in-out;
+        }
+        .typing-dot:nth-child(2) { animation-delay: 0.16s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.32s; }
+        /* Fullscreen 180 flip */
+        .rotate-180-smooth {
+            transform: rotate(180deg);
+        }
+        details > summary { list-style: none; }
+        details > summary::-webkit-details-marker { display: none; }
+    </style>
+</head>
+<body class="bg-[#F4F6FB] dark:bg-[#0B1120] text-slate-800 dark:text-slate-100 transition-colors duration-200 selection:bg-blue-100 selection:text-blue-900 dark:selection:bg-blue-900 dark:selection:text-blue-100">
+
+    <!-- Main Mobile-First Container -->
+    <div id="appShell" class="max-w-[540px] mx-auto min-h-screen bg-[#F4F6FB] dark:bg-[#0B1120] flex flex-col relative shadow-sm">
+
+        <!-- ========================================== -->
+        <!-- GLASSMORPHIC STICKY HEADER & TABS          -->
+        <!-- ========================================== -->
+        <header class="bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 sticky top-0 z-30 px-4 safe-top pb-3 transition-colors">
+            <div class="flex items-center justify-between mb-3">
+                <!-- Brand -->
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#2563EB] to-[#4F46E5] flex items-center justify-center text-white font-bold text-xl shadow-md shadow-blue-500/20 shrink-0 font-zh">
+                        译
+                    </div>
+                    <div>
+                        <h1 class="text-[16px] font-bold text-slate-900 dark:text-white leading-tight font-heading tracking-tight">แปลไทย ↔ จีน</h1>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">อัตโนมัติ • ตรงบริบท • ฝึกพูด</p>
+                    </div>
+                </div>
+
+                <!-- Right Action Buttons -->
+                <div class="flex items-center gap-1.5">
+                    <button id="quickThemeBtn" type="button" title="สลับโหมดสี" class="w-10 h-10 rounded-2xl flex items-center justify-center bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition active:scale-95 text-base">
+                        <span id="quickThemeIcon">☀️</span>
+                    </button>
+
+                    <button id="autoSpeakBtn" type="button" title="อ่านออกเสียงอัตโนมัติ" class="w-10 h-10 rounded-2xl flex items-center justify-center bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition active:scale-95 text-base">
+                        <span id="autoSpeakIcon">🔊</span>
+                    </button>
+
+                    <button id="openHistoryBtn" type="button" title="ประวัติการแปล" class="w-10 h-10 rounded-2xl flex items-center justify-center bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition active:scale-95 relative text-base">
+                        <span>🕒</span>
+                        <span id="historyBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white dark:border-slate-900">0</span>
+                    </button>
+
+                    <button id="openSettingsBtn" type="button" title="ตั้งค่า" class="w-10 h-10 rounded-2xl flex items-center justify-center bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition active:scale-95 relative text-base">
+                        <span>⚙️</span>
+                        <span id="apiKeyStatusDot" class="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-white dark:border-slate-900"></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Pill-Shaped Segmented Mode Switcher -->
+            <div class="grid grid-cols-2 bg-slate-100/90 dark:bg-slate-800/90 p-1 rounded-2xl gap-1">
+                <button id="tabTextBtn" type="button" class="min-h-[40px] py-2 rounded-xl text-sm font-bold bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-300 shadow-sm transition">
+                    ✍️ แปลข้อความ
+                </button>
+                <button id="tabConvoBtn" type="button" class="min-h-[40px] py-2 rounded-xl text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition">
+                    💬 คุยโต้ตอบ
+                </button>
+            </div>
+        </header>
+
+        <!-- ========================================== -->
+        <!-- TAB 1: แปลข้อความ (TRANSLATE MODE)         -->
+        <!-- ========================================== -->
+        <main id="textModeSection" class="flex-1 p-4 space-y-4 badge-safe-bottom">
+
+            <!-- Language Direction Bar + Circular Swap -->
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex-1 grid grid-cols-3 bg-white dark:bg-slate-900 p-1 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800">
+                    <button type="button" data-dir="auto" class="dir-pill min-h-[38px] py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-sm transition">
+                        อัตโนมัติ
+                    </button>
+                    <button type="button" data-dir="th-zh" class="dir-pill min-h-[38px] py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition">
+                        ไทย → จีน
+                    </button>
+                    <button type="button" data-dir="zh-th" class="dir-pill min-h-[38px] py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition">
+                        จีน → ไทย
+                    </button>
+                </div>
+                <button id="swapLangBtn" type="button" title="สลับภาษาและข้อความ" class="w-11 h-11 shrink-0 rounded-full bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-slate-800 text-blue-600 dark:text-blue-400 border border-slate-200/80 dark:border-slate-800 shadow-sm font-bold text-lg flex items-center justify-center active:scale-90 transition">
+                    ⇄
+                </button>
+            </div>
+
+            <!-- Context / Tone Chips -->
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+                <button type="button" data-context="general" class="context-pill shrink-0 min-h-[38px] px-4 py-1.5 rounded-full text-xs font-bold bg-blue-600 text-white shadow-sm transition active:scale-95">
+                    ✨ ทั่วไป
+                </button>
+                <button type="button" data-context="work" class="context-pill shrink-0 min-h-[38px] px-4 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition active:scale-95">
+                    🏭 คุยงาน/เทคนิค
+                </button>
+                <button type="button" data-context="polite" class="context-pill shrink-0 min-h-[38px] px-4 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition active:scale-95">
+                    🙏 สุภาพ
+                </button>
+            </div>
+
+            <!-- Input Card -->
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-800 space-y-2.5 transition-colors">
+                <div class="flex items-center justify-between gap-2 min-h-[36px]">
+                    <span id="activeDirLabel" class="text-xs font-bold text-blue-600 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/70 px-3 py-1 rounded-full">
+                        อัตโนมัติ (ไทย ↔ จีน)
+                    </span>
+
+                    <!-- Top-right inside input card: Paste (when empty) or One-Tap Clear ✕ (36x36px) -->
+                    <div class="flex items-center gap-1.5">
+                        <button id="pasteInputBtn" type="button" class="h-9 px-3 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-200 text-xs font-bold flex items-center gap-1 transition active:scale-95">
+                            <span>📋</span><span>วาง</span>
+                        </button>
+                        <button id="clearInputBtn" type="button" aria-label="ล้างข้อความทั้งหมด" title="ล้างข้อความ" class="hidden w-9 h-9 rounded-full bg-slate-200/90 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-100 text-sm font-bold flex items-center justify-center transition active:scale-90">
+                            ✕
+                        </button>
+                    </div>
+                </div>
+
+                <textarea id="sourceInput" rows="3" placeholder="พิมพ์หรือพูดภาษาไทย / จีนได้เลย..." class="w-full text-[16px] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-transparent outline-none resize-none leading-relaxed font-zh min-h-[84px] max-h-[220px]"></textarea>
+
+                <!-- Interim Speech Indicator -->
+                <p id="interimSpeechText" class="hidden text-xs text-rose-500 dark:text-rose-400 font-medium animate-pulse truncate"></p>
+
+                <!-- Bottom Row Controls -->
+                <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex-wrap">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <!-- Compact Mic Language Toggle -->
+                        <div class="inline-flex items-center bg-slate-100 dark:bg-slate-800 rounded-2xl p-1 text-[11px] font-bold">
+                            <span class="pl-1.5 pr-1 text-slate-400 dark:text-slate-500 font-medium">ไมค์:</span>
+                            <button type="button" data-miclang="th-TH" class="mic-lang-pill px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-300 shadow-sm transition">
+                                ไทย
+                            </button>
+                            <button type="button" data-miclang="zh-CN" class="mic-lang-pill px-2.5 py-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition">
+                                จีน
+                            </button>
+                        </div>
+
+                        <!-- Speech-to-Text Button -->
+                        <button id="textMicBtn" type="button" class="min-h-[44px] flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition active:scale-95">
+                            <span>🎤</span>
+                            <span id="textMicLabel">พูด</span>
+                        </button>
+                    </div>
+
+                    <!-- Primary Gradient Translate Button -->
+                    <button id="translateBtn" type="button" class="min-h-[44px] px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#2563EB] to-[#4F46E5] hover:from-blue-700 hover:to-indigo-700 text-white text-sm font-bold shadow-md shadow-blue-500/20 transition active:scale-95 flex items-center gap-2 ml-auto disabled:opacity-75">
+                        <svg id="translateSpinner" class="hidden w-4 h-4 animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                        </svg>
+                        <span id="translateBtnText" class="truncate max-w-[190px]">แปลภาษา</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Inline "No API Key" Prompt -->
+            <div id="noKeyPromptCard" class="hidden bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-3xl p-4 space-y-2.5">
+                <div class="flex items-start gap-2.5">
+                    <span class="text-lg">🔑</span>
+                    <div class="space-y-1 text-xs text-amber-900 dark:text-amber-200">
+                        <p class="font-bold text-sm">ยังไม่ได้ใส่ Gemini API Key</p>
+                        <p class="leading-relaxed opacity-90">แตะปุ่มด้านล่างเพื่อวางคีย์ของคุณ (เก็บไว้เฉพาะในเครื่องนี้เท่านั้น)</p>
+                    </div>
+                </div>
+                <button id="promptOpenSettingsBtn" type="button" class="w-full min-h-[44px] py-2.5 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition active:scale-95">
+                    เปิดหน้าตั้งค่าเพื่อใส่ API Key
+                </button>
+            </div>
+
+            <!-- Friendly Error Card with Retry & Collapsible Diagnostic Log -->
+            <div id="textErrorCard" class="hidden bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-3xl p-4 space-y-3 text-xs text-red-900 dark:text-red-200">
+                <div class="flex items-start gap-2.5">
+                    <span class="text-lg">⚠️</span>
+                    <div class="flex-1 space-y-1">
+                        <p id="textErrorTitle" class="font-bold text-sm">ไม่สามารถแปลได้ในขณะนี้</p>
+                        <p id="textErrorMessage" class="leading-relaxed opacity-90"></p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button id="retryTranslateBtn" type="button" class="min-h-[42px] px-4 py-2 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-bold active:scale-95 transition">
+                        ลองอีกครั้ง
+                    </button>
+                    <button id="copyTextDiagBtn" type="button" class="min-h-[42px] px-4 py-2 rounded-2xl bg-white dark:bg-slate-900 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 font-semibold active:scale-95 transition">
+                        📋 คัดลอก Diagnostic Log
+                    </button>
+                </div>
+                <details class="bg-white/80 dark:bg-slate-900/80 rounded-2xl border border-red-200/70 dark:border-red-900/50 overflow-hidden">
+                    <summary class="px-3 py-2 font-semibold text-red-800 dark:text-red-300 cursor-pointer flex items-center justify-between">
+                        <span>ดูรายละเอียด Diagnostic Log</span>
+                        <span>▾</span>
+                    </summary>
+                    <pre id="textDiagPre" class="px-3 pb-3 pt-1 text-[11px] font-mono text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-words border-t border-red-100 dark:border-red-900/40"></pre>
+                </details>
+            </div>
+
+            <!-- Translation Result Card -->
+            <div id="resultCard" class="hidden bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-md shadow-slate-200/60 dark:shadow-none border border-slate-200/80 dark:border-slate-800 space-y-4 transition-colors">
+                <!-- Header: Direction + Optional Fallback Badge + Timestamp -->
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span id="resultDirPill" class="text-[11px] font-bold bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 px-3 py-1 rounded-full">
+                            ไทย → จีน
+                        </span>
+                        <span id="resultFallbackPill" class="hidden text-[11px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/60 px-2.5 py-1 rounded-full">
+                            ⚡ สำรอง
+                        </span>
+                    </div>
+                    <span id="resultTimeLabel" class="text-[11px] text-slate-400 dark:text-slate-500 font-medium"></span>
+                </div>
+
+                <!-- Main Translated Text & Pinyin -->
+                <div class="space-y-1.5">
+                    <p id="translatedText" class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white leading-snug break-words font-zh"></p>
+                    <p id="pinyinLine" class="hidden text-sm text-blue-600 dark:text-blue-400 font-semibold tracking-wide cursor-pointer hover:underline" title="แตะเพื่อฟังเสียง"></p>
+                </div>
+
+                <!-- Thai Pronunciation Highlight Box (for TH -> ZH) -->
+                <div id="thaiPronBox" class="hidden bg-blue-50/90 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-900/70 rounded-2xl p-3.5 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-blue-800 dark:text-blue-300">🗣️ คำอ่านไทยไว้หัดพูด</span>
+                        <div class="flex items-center gap-1.5">
+                            <button id="copyThaiPronBtn" type="button" title="คัดลอกคำอ่านไทย" class="h-8 px-2.5 rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-blue-200/70 dark:border-slate-700 text-xs font-bold active:scale-95 transition">
+                                📋
+                            </button>
+                            <button id="pronSlowSpeakBtn" type="button" title="ฟังช้า 0.7x" class="h-8 px-2.5 rounded-xl bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-slate-700 text-xs font-bold active:scale-95 transition flex items-center gap-1">
+                                <span>🐢</span><span>0.7x</span>
+                            </button>
+                        </div>
+                    </div>
+                    <p id="thaiPronText" class="text-xl font-bold text-slate-900 dark:text-white leading-relaxed break-words"></p>
+                </div>
+
+                <!-- Original Chinese Practice Sub-Card (shown when ZH -> TH) -->
+                <div id="zhOriginPracticeBox" class="hidden bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/60 rounded-2xl p-3.5 space-y-2">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <span class="text-xs font-bold text-rose-700 dark:text-rose-300">🗣️ ฝึกออกเสียงต้นฉบับจีน</span>
+                        <div class="flex items-center gap-1.5">
+                            <button id="zhOriginSpeakBtn" type="button" class="h-8 px-2.5 rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-rose-200/70 dark:border-slate-700 text-xs font-bold active:scale-95 transition">
+                                🔊 1.0x
+                            </button>
+                            <button id="zhOriginSlowBtn" type="button" class="h-8 px-2.5 rounded-xl bg-white dark:bg-slate-800 text-rose-700 dark:text-rose-300 border border-rose-200/70 dark:border-slate-700 text-xs font-bold active:scale-95 transition">
+                                🐢 0.7x
+                            </button>
+                        </div>
+                    </div>
+                    <p id="zhOriginText" class="text-base font-bold text-slate-900 dark:text-white font-zh"></p>
+                    <p id="zhOriginPinyin" class="text-xs text-rose-600 dark:text-rose-400 font-semibold"></p>
+                    <p id="zhOriginThaiPron" class="text-base font-bold text-slate-800 dark:text-slate-100 bg-white/80 dark:bg-slate-900/60 rounded-xl px-3 py-1.5 border border-rose-100 dark:border-rose-900/40"></p>
+                </div>
+
+                <!-- Action Bar -->
+                <div class="grid grid-cols-4 gap-2 pt-1">
+                    <button id="resultSpeakBtn" type="button" class="min-h-[44px] py-2 px-1 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold flex flex-col items-center justify-center gap-0.5 active:scale-95 transition">
+                        <span class="text-sm">🔊</span><span>ฟังปกติ</span>
+                    </button>
+                    <button id="resultSlowSpeakBtn" type="button" class="min-h-[44px] py-2 px-1 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold flex flex-col items-center justify-center gap-0.5 active:scale-95 transition">
+                        <span class="text-sm">🐢</span><span>ฟังช้า 0.7x</span>
+                    </button>
+                    <button id="resultCopyBtn" type="button" class="min-h-[44px] py-2 px-1 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold flex flex-col items-center justify-center gap-0.5 active:scale-95 transition">
+                        <span class="text-sm">📋</span><span>คัดลอก</span>
+                    </button>
+                    <button id="resultFullscreenBtn" type="button" class="min-h-[44px] py-2 px-1 rounded-2xl bg-blue-50 dark:bg-blue-950/70 hover:bg-blue-100 dark:hover:bg-blue-900/70 text-blue-700 dark:text-blue-300 text-[11px] font-bold flex flex-col items-center justify-center gap-0.5 active:scale-95 transition">
+                        <span class="text-sm">⛶</span><span>เต็มจอ</span>
+                    </button>
+                </div>
+
+                <!-- Pronunciation Tip Box -->
+                <div id="pronTipBox" class="hidden bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900/60 rounded-2xl p-3 text-xs text-emerald-900 dark:text-emerald-200 flex items-start gap-2">
+                    <span class="shrink-0">💡</span>
+                    <div>
+                        <span class="font-bold">เคล็ดลับออกเสียง: </span>
+                        <span id="pronTipText" class="leading-relaxed"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Phrases ("⚡ ประโยคใช้บ่อย") -->
+            <div class="space-y-2.5 pt-1">
+                <div class="flex items-center justify-between px-1">
+                    <h2 class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">⚡ ประโยคใช้บ่อย</h2>
+                    <div class="flex items-center gap-2">
+                        <button id="resetPhrasesBtn" type="button" class="hidden text-xs font-semibold text-amber-600 dark:text-amber-400 px-2 py-1 rounded-lg">
+                            คืนค่าเริ่มต้น
+                        </button>
+                        <button id="toggleManagePhrasesBtn" type="button" class="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white px-2 py-1 rounded-lg">
+                            จัดการ
+                        </button>
+                        <button id="openAddPhraseBtn" type="button" class="text-xs font-bold text-blue-600 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/70 hover:bg-blue-100 px-3 py-1.5 rounded-full transition active:scale-95">
+                            + เพิ่ม
+                        </button>
+                    </div>
+                </div>
+                <div id="quickPhrasesList" class="flex flex-wrap gap-2"></div>
+            </div>
+        </main>
+
+        <!-- ========================================== -->
+        <!-- TAB 2: คุยโต้ตอบ (CONVERSATION MODE)       -->
+        <!-- ========================================== -->
+        <section id="convoModeSection" class="hidden flex-1 min-h-0 flex flex-col relative overflow-hidden">
+            <!-- Scrollable Chat Thread Wrapper -->
+            <div class="flex-1 min-h-0 relative flex flex-col">
+                <div id="convoList" class="flex-1 min-h-0 p-4 pb-8 space-y-3 overflow-y-auto convo-scroll-area">
+                    <!-- Empty State -->
+                    <div id="convoEmptyState" class="text-center py-12 px-6 space-y-2.5">
+                        <div class="w-16 h-16 mx-auto rounded-3xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center text-3xl shadow-sm">
+                            🎙️
+                        </div>
+                        <h3 class="text-base font-bold text-slate-800 dark:text-white font-heading">โหมดคุยโต้ตอบ ไทย ↔ จีน</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed max-w-[300px] mx-auto">
+                            แตะปุ่ม <b>🇹🇭 พูดไทย</b> หรือ <b>🇨🇳 พูดจีน</b> ด้านล่างเพื่อคุยจริง ระบบจะแปลพร้อมพินอินและ<b>คำอ่านไทย</b>ทันที
+                        </p>
+                    </div>
+
+                    <!-- Convo Error Card -->
+                    <div id="convoErrorCard" class="hidden bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-2xl p-3.5 text-xs text-red-900 dark:text-red-200 space-y-2">
+                        <p id="convoErrorMessage" class="font-semibold leading-relaxed"></p>
+                        <div class="flex items-center gap-2">
+                            <button id="copyConvoDiagBtn" type="button" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 font-bold active:scale-95 transition">
+                                📋 คัดลอก Diagnostic Log
+                            </button>
+                            <button id="convoOpenSettingsBtn" type="button" class="px-3 py-1.5 rounded-xl text-red-700 dark:text-red-300 font-semibold underline">
+                                ตั้งค่า ⚙️
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Floating "Jump to Latest" Pill Button -->
+                <button id="jumpLatestBtn" type="button" class="jump-latest-btn jump-latest-hidden absolute bottom-3 left-1/2 z-20 flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-900/90 dark:bg-blue-600/95 text-white text-xs font-bold shadow-lg backdrop-blur active:scale-95">
+                    <span id="jumpLatestDot" class="hidden w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span id="jumpLatestLabel">↓ ล่าสุด</span>
+                </button>
+            </div>
+
+            <!-- Active Listening Overlay Banner -->
+            <div id="listeningBanner" class="hidden mx-4 mb-2 px-4 py-2.5 rounded-2xl bg-rose-600 text-white text-xs font-bold flex items-center justify-between shadow-lg">
+                <div class="flex items-center gap-2 truncate">
+                    <span class="w-2.5 h-2.5 rounded-full bg-white animate-ping shrink-0"></span>
+                    <span id="listeningBannerText" class="truncate">กำลังฟังเสียง...</span>
+                </div>
+                <button id="stopListeningBtn" type="button" class="px-3 py-1 rounded-xl bg-white/20 hover:bg-white/30 text-white font-bold shrink-0 active:scale-95">
+                    หยุด
+                </button>
+            </div>
+
+            <!-- Bottom Speech Dock -->
+            <div class="shrink-0 w-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-200/90 dark:border-slate-800 px-4 pt-3 badge-safe-bottom z-20 space-y-2.5 shadow-[0_-6px_24px_rgba(0,0,0,0.06)]">
+                <!-- Expandable Typing Bar ("พิมพ์แทน") -->
+                <div id="convoTypeBox" class="hidden bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl p-2.5 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="inline-flex bg-slate-200/70 dark:bg-slate-900 p-0.5 rounded-full">
+                            <button type="button" data-ctype="th-zh" class="ctype-pill px-2.5 py-1 rounded-full text-[11px] font-bold bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-300 shadow-sm transition">
+                                🇹🇭 ไทย → จีน
+                            </button>
+                            <button type="button" data-ctype="zh-th" class="ctype-pill px-2.5 py-1 rounded-full text-[11px] font-semibold text-slate-600 dark:text-slate-400 transition">
+                                🇨🇳 จีน → ไทย
+                            </button>
+                        </div>
+                        <button id="hideConvoTypeBtn" type="button" class="text-[11px] font-semibold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 px-2 py-1">ซ่อน</button>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="relative flex-1 flex items-center">
+                            <input id="convoTypeInput" type="text" placeholder="พิมพ์ข้อความภาษาไทย..." class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl pl-3 pr-10 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 font-zh">
+                            <button id="clearConvoInputBtn" type="button" aria-label="ล้างข้อความ" class="hidden absolute right-1.5 w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center justify-center transition active:scale-90">
+                                ✕
+                            </button>
+                        </div>
+                        <button id="convoTypeSendBtn" type="button" class="min-h-[44px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold active:scale-95 transition shrink-0">
+                            ส่งแปล
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Mini Toolbar -->
+                <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-0.5">
+                    <span id="convoStatusText" class="font-medium truncate pr-2">แตะปุ่มภาษาที่ต้องการพูด</span>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <button id="toggleConvoTypeBtn" type="button" class="text-blue-600 dark:text-blue-400 font-semibold py-1">⌨️ พิมพ์แทน</button>
+                        <button id="clearConvoBtn" type="button" class="text-slate-400 hover:text-red-500 font-semibold py-1">ล้างแชท</button>
+                    </div>
+                </div>
+
+                <!-- Two Large Ergonomic Speech Buttons -->
+                <div class="grid grid-cols-2 gap-3">
+                    <button id="micThBtn" type="button" class="min-h-[54px] py-3.5 px-3 rounded-2xl bg-gradient-to-r from-[#2563EB] to-[#3B82F6] hover:from-blue-700 hover:to-blue-600 text-white font-bold text-sm shadow-md shadow-blue-500/20 active:scale-95 transition flex items-center justify-center gap-2">
+                        <span class="text-lg">🇹🇭</span>
+                        <span id="micThLabel">พูดไทย</span>
+                    </button>
+                    <button id="micZhBtn" type="button" class="min-h-[54px] py-3.5 px-3 rounded-2xl bg-gradient-to-r from-[#E11D48] to-[#F43F5E] hover:from-rose-700 hover:to-rose-600 text-white font-bold text-sm shadow-md shadow-rose-500/20 active:scale-95 transition flex items-center justify-center gap-2">
+                        <span class="text-lg">🇨🇳</span>
+                        <span id="micZhLabel">พูดจีน</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- FULLSCREEN DISPLAY MODAL (⛶)               -->
+    <!-- ========================================== -->
+    <div id="fullscreenModal" class="hidden fixed inset-0 z-50 bg-gradient-to-b from-slate-950 via-slate-900 to-indigo-950 text-white flex flex-col justify-between p-6 safe-top badge-safe-bottom">
+        <div class="flex items-center justify-between gap-2">
+            <button id="flipFullscreenBtn" type="button" class="min-h-[44px] px-4 py-2 rounded-2xl bg-white/15 hover:bg-white/25 text-sm font-bold flex items-center gap-2 active:scale-95 transition">
+                <span>🔄</span> กลับหัว 180°
+            </button>
+            <button id="closeFullscreenBtn" type="button" class="min-h-[44px] px-5 py-2 rounded-2xl bg-white/20 hover:bg-white/30 text-sm font-bold active:scale-95 transition">
+                ✕ ปิด
+            </button>
+        </div>
+
+        <div id="fullscreenContent" class="flex-1 flex flex-col items-center justify-center text-center px-2 space-y-5 transition-transform duration-300">
+            <p id="fullscreenMainText" class="text-4xl sm:text-5xl font-bold leading-tight break-words font-zh"></p>
+            <p id="fullscreenPinyinText" class="text-lg text-blue-200 font-medium tracking-wide"></p>
+            <div id="fullscreenThaiPronWrap" class="hidden bg-white/15 border border-white/25 rounded-2xl px-5 py-3.5 max-w-full">
+                <p class="text-[11px] font-bold text-blue-200 mb-1">🗣️ คำอ่านไทยไว้หัดพูด</p>
+                <p id="fullscreenThaiPronText" class="text-2xl sm:text-3xl font-bold text-white leading-relaxed break-words"></p>
+            </div>
+            <p id="fullscreenSubText" class="text-base text-slate-300 font-medium"></p>
+        </div>
+
+        <div class="flex items-center justify-center gap-3 flex-wrap">
+            <button id="fullscreenSpeakBtn" type="button" class="min-h-[48px] px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm flex items-center gap-2 active:scale-95 transition">
+                <span>🔊</span> ฟัง 1.0x
+            </button>
+            <button id="fullscreenSlowSpeakBtn" type="button" class="min-h-[48px] px-6 py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-bold text-sm flex items-center gap-2 active:scale-95 transition">
+                <span>🐢</span> ฟังช้า 0.7x
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- ADD QUICK PHRASE MODAL                     -->
+    <!-- ========================================== -->
+    <div id="phraseModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl w-full max-w-[460px] p-5 space-y-4 shadow-2xl border border-slate-200/50 dark:border-slate-800">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white font-heading">⚡ เพิ่มประโยคใช้บ่อย</h3>
+                <button id="closePhraseModalBtn" type="button" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center font-bold">✕</button>
+            </div>
+            <input id="newPhraseInput" type="text" placeholder="พิมพ์ประโยคที่ใช้บ่อย เช่น ขอไปห้องน้ำหน่อย..." class="w-full bg-slate-100 dark:bg-slate-800 rounded-2xl px-4 py-3 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500">
+            <div class="flex items-center gap-2">
+                <button id="cancelPhraseBtn" type="button" class="flex-1 min-h-[44px] py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-sm font-semibold active:scale-95 transition">ยกเลิก</button>
+                <button id="savePhraseBtn" type="button" class="flex-1 min-h-[44px] py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm active:scale-95 transition">บันทึก</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- HISTORY DRAWER (BOTTOM SHEET)              -->
+    <!-- ========================================== -->
+    <div id="historyModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl w-full max-w-[500px] max-h-[86vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200/50 dark:border-slate-800">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white font-heading">🕒 ประวัติการแปล</h3>
+                <div class="flex items-center gap-2">
+                    <button id="clearHistoryBtn" type="button" class="text-xs font-semibold text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 px-3 py-1.5 rounded-xl transition">
+                        ล้างทั้งหมด
+                    </button>
+                    <button id="closeHistoryBtn" type="button" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center font-bold">
+                        ✕
+                    </button>
+                </div>
+            </div>
+            <!-- Search Input -->
+            <div class="px-4 pt-3 pb-2 shrink-0">
+                <input id="historySearchInput" type="search" placeholder="🔍 ค้นหาในประวัติการแปล..." class="w-full bg-slate-100 dark:bg-slate-800 rounded-2xl px-4 py-2.5 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div id="historyList" class="p-4 pt-1 overflow-y-auto space-y-2.5 flex-1 pb-20"></div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- SETTINGS MODAL (⚙️)                        -->
+    <!-- ========================================== -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl w-full max-w-[500px] max-h-[92vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200/50 dark:border-slate-800">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">⚙️</span>
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white font-heading">ตั้งค่า</h3>
+                </div>
+                <button id="closeSettingsBtn" type="button" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center font-bold">
+                    ✕
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-5 flex-1 pb-24">
+                <!-- API Key Section -->
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <label for="apiKeyInput" class="text-sm font-bold text-slate-800 dark:text-slate-100">Google Gemini API Key</label>
+                        <span id="apiKeyBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                            ยังไม่ได้ใส่ Key
+                        </span>
+                    </div>
+
+                    <div class="relative flex items-center">
+                        <input id="apiKeyInput" type="password" placeholder="วาง Gemini API Key ที่นี่" autocomplete="off" spellcheck="false" class="w-full bg-slate-100 dark:bg-slate-800 rounded-2xl pl-4 pr-12 py-3 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 font-mono">
+                        <button id="toggleApiKeyVisBtn" type="button" title="แสดง/ซ่อนคีย์" class="absolute right-2 w-9 h-9 flex items-center justify-center text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 text-base">
+                            <span id="eyeIcon">👁️</span>
+                        </button>
+                    </div>
+
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                        🔒 คีย์จะถูกเก็บไว้เฉพาะใน <code class="bg-slate-100 dark:bg-slate-800 px-1 rounded">localStorage</code> บนเครื่องนี้เท่านั้น
+                    </p>
+
+                    <!-- Auth Method & Primary Model -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                        <div class="space-y-1">
+                            <label for="authMethodSelect" class="text-xs font-bold text-slate-700 dark:text-slate-300">วิธีส่งคีย์ (Auth)</label>
+                            <select id="authMethodSelect" class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="x-goog-api-key">x-goog-api-key (แนะนำ)</option>
+                                <option value="query">Query ?key=</option>
+                            </select>
+                        </div>
+
+                        <div class="space-y-1">
+                            <label for="modelSelect" class="text-xs font-bold text-slate-700 dark:text-slate-300">โมเดลหลัก (Primary)</label>
+                            <select id="modelSelect" class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs font-mono text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+                                <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+                                <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                                <option value="custom">กำหนดเอง...</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <input id="customModelInput" type="text" placeholder="พิมพ์ชื่อโมเดล เช่น gemini-3.5-flash-lite" class="hidden w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs font-mono text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500">
+
+                    <!-- Auto-Retry & Fallback Toggle -->
+                    <div class="bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900/60 rounded-2xl p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <p class="text-xs font-bold text-slate-900 dark:text-white">สลับโมเดลสำรองอัตโนมัติ (แก้ 503 คิวแน่น)</p>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400">ลองซ้ำและสลับโมเดลทันทีเมื่อเซิร์ฟเวอร์หนาแน่น</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                <input id="autoFallbackToggle" type="checkbox" class="sr-only peer" checked>
+                                <div class="w-11 h-6 bg-slate-300 dark:bg-slate-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                            </label>
+                        </div>
+                        <div id="fallbackModelsWrap" class="space-y-1">
+                            <label for="fallbackModelsInput" class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">ลำดับโมเดลสำรอง (คั่นด้วยลูกน้ำ ,)</label>
+                            <input id="fallbackModelsInput" type="text" value="gemini-2.5-flash-lite, gemini-2.5-flash, gemini-2.0-flash" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-[11px] font-mono text-slate-800 dark:text-slate-200 outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+
+                    <!-- Save & Test Buttons -->
+                    <div class="flex items-center gap-2 pt-1">
+                        <button id="saveTestKeyBtn" type="button" class="flex-1 min-h-[48px] py-3 px-4 rounded-2xl bg-gradient-to-r from-[#2563EB] to-[#4F46E5] hover:from-blue-700 hover:to-indigo-700 text-white text-sm font-bold shadow-sm active:scale-95 transition flex items-center justify-center gap-2">
+                            <svg id="testKeySpinner" class="hidden w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                            </svg>
+                            <span id="saveTestKeyText">บันทึกและทดสอบการเชื่อมต่อ</span>
+                        </button>
+                        <button id="clearKeyBtn" type="button" class="min-h-[48px] py-3 px-4 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-600 text-slate-600 dark:text-slate-300 text-xs font-semibold transition active:scale-95">
+                            ลบ Key
+                        </button>
+                    </div>
+
+                    <div id="settingsTestFeedback" class="hidden"></div>
+                </div>
+
+                <hr class="border-slate-200 dark:border-slate-800">
+
+                <!-- Appearance & Behavior -->
+                <div class="space-y-3">
+                    <!-- Theme Selector -->
+                    <div class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3.5 space-y-2">
+                        <p class="text-sm font-bold text-slate-800 dark:text-white">ธีมหน้าจอ</p>
+                        <div class="grid grid-cols-3 bg-slate-200/70 dark:bg-slate-900 p-1 rounded-xl gap-1">
+                            <button type="button" data-theme="auto" class="theme-pill py-1.5 rounded-lg text-xs font-bold transition">ตามระบบ</button>
+                            <button type="button" data-theme="light" class="theme-pill py-1.5 rounded-lg text-xs font-bold transition">☀️ สว่าง</button>
+                            <button type="button" data-theme="dark" class="theme-pill py-1.5 rounded-lg text-xs font-bold transition">🌙 มืด</button>
+                        </div>
+                    </div>
+
+                    <!-- Auto Speak -->
+                    <div class="flex items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3.5">
+                        <div>
+                            <p class="text-sm font-bold text-slate-800 dark:text-white">อ่านออกเสียงอัตโนมัติ</p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">เล่นเสียงคำแปลทันทีเมื่อแปลเสร็จ</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                            <input id="autoSpeakToggle" type="checkbox" class="sr-only peer" checked>
+                            <div class="w-11 h-6 bg-slate-300 dark:bg-slate-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                        </label>
+                    </div>
+
+                    <!-- Show Pronunciation Tips -->
+                    <div class="flex items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3.5">
+                        <div>
+                            <p class="text-sm font-bold text-slate-800 dark:text-white">แสดงเคล็ดลับออกเสียง</p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">คำแนะนำเสียงจีนหรือวรรณยุกต์ที่ออกยาก</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                            <input id="showTipsToggle" type="checkbox" class="sr-only peer" checked>
+                            <div class="w-11 h-6 bg-slate-300 dark:bg-slate-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                        </label>
+                    </div>
+
+                    <!-- Netlify Badge Bottom Spacing -->
+                    <div class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3.5 space-y-2">
+                        <div>
+                            <p class="text-sm font-bold text-slate-800 dark:text-white">เว้นขอบล่างหลบป้าย Netlify</p>
+                            <p id="netlifyDetectNote" class="text-[11px] text-slate-500 dark:text-slate-400">ตรวจจับอัตโนมัติตามโฮสต์</p>
+                        </div>
+                        <div class="grid grid-cols-3 bg-slate-200/70 dark:bg-slate-900 p-1 rounded-xl gap-1">
+                            <button type="button" data-offset="auto" class="offset-pill py-1.5 rounded-lg text-xs font-bold transition">อัตโนมัติ</button>
+                            <button type="button" data-offset="on" class="offset-pill py-1.5 rounded-lg text-xs font-bold transition">เปิดตลอด</button>
+                            <button type="button" data-offset="off" class="offset-pill py-1.5 rounded-lg text-xs font-bold transition">ปิด</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Link to Google AI Studio -->
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-3.5 rounded-2xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-900/60 text-blue-700 dark:text-blue-300 hover:bg-blue-100/70 transition">
+                    <div class="text-xs">
+                        <p class="font-bold">จัดการหรือสร้าง Gemini API Key ฟรี</p>
+                        <p class="text-[11px] opacity-80">เปิด Google AI Studio</p>
+                    </div>
+                    <span class="text-sm font-bold">↗</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[90] bg-slate-900/95 dark:bg-white/95 text-white dark:text-slate-900 text-xs font-bold px-4 py-2.5 rounded-full shadow-xl max-w-[90vw] text-center">
+        <span id="toastMessage"></span>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- APPLICATION LOGIC                          -->
+    <!-- ========================================== -->
+    <script>
+        const STORAGE_KEYS = {
+            apiKey: 'sct_gemini_api_key',
+            authMethod: 'sct_auth_method_v5',
+            modelSelect: 'sct_model_select_v5',
+            customModel: 'sct_custom_model_v5',
+            autoFallback: 'sct_auto_fallback_v5',
+            fallbackModels: 'sct_fallback_models_v5',
+            themeMode: 'sct_theme_mode_v5',
+            badgeOffsetMode: 'sct_badge_offset_mode_v5',
+            showTips: 'sct_show_tips_v5',
+            autoSpeak: 'sct_auto_speak',
+            phrases: 'sct_quick_phrases',
+            history: 'sct_history',
+            convoTurns: 'sct_convo_turns',
+            textDir: 'sct_text_dir',
+            micLang: 'sct_mic_lang'
+        };
+
+        const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+        const DEFAULT_AUTH = 'x-goog-api-key';
+        const DEFAULT_FALLBACK_LIST = 'gemini-2.5-flash-lite, gemini-2.5-flash, gemini-2.0-flash';
+        const DEFAULT_PHRASES = [
+            'ต้องเติมน้ำมันนะ',
+            'เลิกงานแล้ว',
+            'กำลังเดินทางไปครับ',
+            'ขอเช็กข้อมูลก่อนนะ',
+            'ช่วยดูตรงนี้หน่อยครับ'
+        ];
+        const IS_NETLIFY_HOST = typeof window !== 'undefined' && window.location.hostname.toLowerCase().includes('.netlify.app');
+
+        // App State
+        let currentContext = 'general';
+        let currentTextDir = 'auto';
+        let currentMicLang = 'th-TH';
+        let convoTypeDir = 'th-zh';
+        let themeMode = 'auto'; // 'auto' | 'light' | 'dark'
+        let badgeOffsetMode = 'auto'; // 'auto' | 'on' | 'off'
+        let autoSpeak = true;
+        let showTips = true;
+        let autoFallback = true;
+        let isManagingPhrases = false;
+        let quickPhrases = [...DEFAULT_PHRASES];
+        let historyData = [];
+        let convoTurns = [];
+        let isNearConvoBottom = true;
+        let hasUnreadConvoMsg = false;
+        let clearConvoConfirmTimer = null;
+        let clearHistoryConfirmTimer = null;
+        let lastResult = null;
+        let lastTextDiag = '';
+        let lastConvoDiag = '';
+        let fullscreenData = { mainText: '', pinyin: '', thaiPron: '', subText: '', zhAudioText: '', flipped: false };
+        let recognition = null;
+        let activeMicMode = null;
+        let toastTimer = null;
+
+        // DOM References
+        const appShell = document.getElementById('appShell');
+        const metaThemeColor = document.getElementById('metaThemeColor');
+        const quickThemeBtn = document.getElementById('quickThemeBtn');
+        const quickThemeIcon = document.getElementById('quickThemeIcon');
+        const autoSpeakBtn = document.getElementById('autoSpeakBtn');
+        const autoSpeakIcon = document.getElementById('autoSpeakIcon');
+        const openHistoryBtn = document.getElementById('openHistoryBtn');
+        const historyBadge = document.getElementById('historyBadge');
+        const openSettingsBtn = document.getElementById('openSettingsBtn');
+        const apiKeyStatusDot = document.getElementById('apiKeyStatusDot');
+
+        const tabTextBtn = document.getElementById('tabTextBtn');
+        const tabConvoBtn = document.getElementById('tabConvoBtn');
+        const textModeSection = document.getElementById('textModeSection');
+        const convoModeSection = document.getElementById('convoModeSection');
+
+        const dirPills = document.querySelectorAll('.dir-pill');
+        const swapLangBtn = document.getElementById('swapLangBtn');
+        const contextPills = document.querySelectorAll('.context-pill');
+        const activeDirLabel = document.getElementById('activeDirLabel');
+        const pasteInputBtn = document.getElementById('pasteInputBtn');
+        const clearInputBtn = document.getElementById('clearInputBtn');
+        const sourceInput = document.getElementById('sourceInput');
+        const interimSpeechText = document.getElementById('interimSpeechText');
+        const micLangPills = document.querySelectorAll('.mic-lang-pill');
+        const textMicBtn = document.getElementById('textMicBtn');
+        const textMicLabel = document.getElementById('textMicLabel');
+        const translateBtn = document.getElementById('translateBtn');
+        const translateBtnText = document.getElementById('translateBtnText');
+        const translateSpinner = document.getElementById('translateSpinner');
+
+        const noKeyPromptCard = document.getElementById('noKeyPromptCard');
+        const promptOpenSettingsBtn = document.getElementById('promptOpenSettingsBtn');
+        const textErrorCard = document.getElementById('textErrorCard');
+        const textErrorMessage = document.getElementById('textErrorMessage');
+        const textDiagPre = document.getElementById('textDiagPre');
+        const retryTranslateBtn = document.getElementById('retryTranslateBtn');
+        const copyTextDiagBtn = document.getElementById('copyTextDiagBtn');
+
+        const resultCard = document.getElementById('resultCard');
+        const resultDirPill = document.getElementById('resultDirPill');
+        const resultFallbackPill = document.getElementById('resultFallbackPill');
+        const resultTimeLabel = document.getElementById('resultTimeLabel');
+        const translatedText = document.getElementById('translatedText');
+        const pinyinLine = document.getElementById('pinyinLine');
+        const thaiPronBox = document.getElementById('thaiPronBox');
+        const thaiPronText = document.getElementById('thaiPronText');
+        const copyThaiPronBtn = document.getElementById('copyThaiPronBtn');
+        const pronSlowSpeakBtn = document.getElementById('pronSlowSpeakBtn');
+        const zhOriginPracticeBox = document.getElementById('zhOriginPracticeBox');
+        const zhOriginText = document.getElementById('zhOriginText');
+        const zhOriginPinyin = document.getElementById('zhOriginPinyin');
+        const zhOriginThaiPron = document.getElementById('zhOriginThaiPron');
+        const zhOriginSpeakBtn = document.getElementById('zhOriginSpeakBtn');
+        const zhOriginSlowBtn = document.getElementById('zhOriginSlowBtn');
+        const resultSpeakBtn = document.getElementById('resultSpeakBtn');
+        const resultSlowSpeakBtn = document.getElementById('resultSlowSpeakBtn');
+        const resultCopyBtn = document.getElementById('resultCopyBtn');
+        const resultFullscreenBtn = document.getElementById('resultFullscreenBtn');
+        const pronTipBox = document.getElementById('pronTipBox');
+        const pronTipText = document.getElementById('pronTipText');
+
+        const quickPhrasesList = document.getElementById('quickPhrasesList');
+        const resetPhrasesBtn = document.getElementById('resetPhrasesBtn');
+        const toggleManagePhrasesBtn = document.getElementById('toggleManagePhrasesBtn');
+        const openAddPhraseBtn = document.getElementById('openAddPhraseBtn');
+        const phraseModal = document.getElementById('phraseModal');
+        const closePhraseModalBtn = document.getElementById('closePhraseModalBtn');
+        const cancelPhraseBtn = document.getElementById('cancelPhraseBtn');
+        const newPhraseInput = document.getElementById('newPhraseInput');
+        const savePhraseBtn = document.getElementById('savePhraseBtn');
+
+        const convoList = document.getElementById('convoList');
+        const convoEmptyState = document.getElementById('convoEmptyState');
+        const convoErrorCard = document.getElementById('convoErrorCard');
+        const convoErrorMessage = document.getElementById('convoErrorMessage');
+        const copyConvoDiagBtn = document.getElementById('copyConvoDiagBtn');
+        const convoOpenSettingsBtn = document.getElementById('convoOpenSettingsBtn');
+        const jumpLatestBtn = document.getElementById('jumpLatestBtn');
+        const jumpLatestDot = document.getElementById('jumpLatestDot');
+        const jumpLatestLabel = document.getElementById('jumpLatestLabel');
+        const listeningBanner = document.getElementById('listeningBanner');
+        const listeningBannerText = document.getElementById('listeningBannerText');
+        const stopListeningBtn = document.getElementById('stopListeningBtn');
+        const convoStatusText = document.getElementById('convoStatusText');
+        const toggleConvoTypeBtn = document.getElementById('toggleConvoTypeBtn');
+        const hideConvoTypeBtn = document.getElementById('hideConvoTypeBtn');
+        const convoTypeBox = document.getElementById('convoTypeBox');
+        const ctypePills = document.querySelectorAll('.ctype-pill');
+        const convoTypeInput = document.getElementById('convoTypeInput');
+        const clearConvoInputBtn = document.getElementById('clearConvoInputBtn');
+        const convoTypeSendBtn = document.getElementById('convoTypeSendBtn');
+        const clearConvoBtn = document.getElementById('clearConvoBtn');
+        const micThBtn = document.getElementById('micThBtn');
+        const micZhBtn = document.getElementById('micZhBtn');
+        const micThLabel = document.getElementById('micThLabel');
+        const micZhLabel = document.getElementById('micZhLabel');
+
+        const fullscreenModal = document.getElementById('fullscreenModal');
+        const fullscreenContent = document.getElementById('fullscreenContent');
+        const fullscreenMainText = document.getElementById('fullscreenMainText');
+        const fullscreenPinyinText = document.getElementById('fullscreenPinyinText');
+        const fullscreenThaiPronWrap = document.getElementById('fullscreenThaiPronWrap');
+        const fullscreenThaiPronText = document.getElementById('fullscreenThaiPronText');
+        const fullscreenSubText = document.getElementById('fullscreenSubText');
+        const flipFullscreenBtn = document.getElementById('flipFullscreenBtn');
+        const closeFullscreenBtn = document.getElementById('closeFullscreenBtn');
+        const fullscreenSpeakBtn = document.getElementById('fullscreenSpeakBtn');
+        const fullscreenSlowSpeakBtn = document.getElementById('fullscreenSlowSpeakBtn');
+
+        const historyModal = document.getElementById('historyModal');
+        const closeHistoryBtn = document.getElementById('closeHistoryBtn');
+        const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+        const historySearchInput = document.getElementById('historySearchInput');
+        const historyList = document.getElementById('historyList');
+
+        const settingsModal = document.getElementById('settingsModal');
+        const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+        const apiKeyInput = document.getElementById('apiKeyInput');
+        const toggleApiKeyVisBtn = document.getElementById('toggleApiKeyVisBtn');
+        const eyeIcon = document.getElementById('eyeIcon');
+        const apiKeyBadge = document.getElementById('apiKeyBadge');
+        const authMethodSelect = document.getElementById('authMethodSelect');
+        const modelSelect = document.getElementById('modelSelect');
+        const customModelInput = document.getElementById('customModelInput');
+        const autoFallbackToggle = document.getElementById('autoFallbackToggle');
+        const fallbackModelsWrap = document.getElementById('fallbackModelsWrap');
+        const fallbackModelsInput = document.getElementById('fallbackModelsInput');
+        const saveTestKeyBtn = document.getElementById('saveTestKeyBtn');
+        const saveTestKeyText = document.getElementById('saveTestKeyText');
+        const testKeySpinner = document.getElementById('testKeySpinner');
+        const clearKeyBtn = document.getElementById('clearKeyBtn');
+        const settingsTestFeedback = document.getElementById('settingsTestFeedback');
+        const themePills = document.querySelectorAll('.theme-pill');
+        const autoSpeakToggle = document.getElementById('autoSpeakToggle');
+        const showTipsToggle = document.getElementById('showTipsToggle');
+        const offsetPills = document.querySelectorAll('.offset-pill');
+        const netlifyDetectNote = document.getElementById('netlifyDetectNote');
+
+        const toastEl = document.getElementById('toast');
+        const toastMessageEl = document.getElementById('toastMessage');
+
+        // ==========================================
+        // Haptic & Utility Helpers
+        // ==========================================
+        function haptic() {
+            try { if (navigator.vibrate) navigator.vibrate(15); } catch {}
+        }
+        function cleanStr(s) {
+            return String(s || '').replace(/[\s\r\n]+/g, '');
+        }
+        function getSavedApiKey() {
+            try { return cleanStr(localStorage.getItem(STORAGE_KEYS.apiKey)); } catch { return ''; }
+        }
+        function getAuthMethod() {
+            return authMethodSelect.value || DEFAULT_AUTH;
+        }
+        function getPrimaryModel() {
+            if (modelSelect.value === 'custom') return cleanStr(customModelInput.value) || DEFAULT_MODEL;
+            return modelSelect.value || DEFAULT_MODEL;
+        }
+        function getFallbackChain() {
+            const primary = getPrimaryModel();
+            if (!autoFallback) return [primary];
+            const rawList = String(fallbackModelsInput.value || DEFAULT_FALLBACK_LIST)
+                .split(',')
+                .map(s => cleanStr(s))
+                .filter(Boolean);
+            const seen = new Set([primary]);
+            const chain = [primary];
+            for (const m of rawList) {
+                if (!seen.has(m)) {
+                    seen.add(m);
+                    chain.push(m);
+                }
+            }
+            return chain;
+        }
+        function redactSecrets(text, explicitKey = '') {
+            let out = String(text || '');
+            const k = cleanStr(explicitKey || getSavedApiKey());
+            if (k && k.length >= 6) out = out.split(k).join('[REDACTED_KEY]');
+            out = out.replace(/AQ\.[A-Za-z0-9._-]+/g, '[REDACTED_KEY]');
+            out = out.replace(/AIza[A-Za-z0-9._-]+/g, '[REDACTED_KEY]');
+            return out;
+        }
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+        function copyToClipboard(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); } catch {
+                if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+            }
+            document.body.removeChild(ta);
+        }
+        function showToast(msg) {
+            toastMessageEl.textContent = msg;
+            toastEl.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2400);
+        }
+        function sleep(ms) {
+            return new Promise(r => setTimeout(r, ms));
+        }
+        function shortModelName(m) {
+            return String(m || '').replace(/^gemini-/, '');
+        }
+
+        // ==========================================
+        // Theme & Dynamic Netlify Badge Offset
+        // ==========================================
+        function applyTheme(mode, persist = false) {
+            themeMode = mode;
+            if (persist) {
+                try { localStorage.setItem(STORAGE_KEYS.themeMode, mode); } catch {}
+            }
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const isDark = mode === 'dark' || (mode === 'auto' && prefersDark);
+            document.documentElement.classList.toggle('dark', isDark);
+            metaThemeColor.setAttribute('content', isDark ? '#0B1120' : '#2563EB');
+            quickThemeIcon.textContent = isDark ? '🌙' : '☀️';
+
+            themePills.forEach(p => {
+                const active = p.dataset.theme === mode;
+                p.className = active
+                    ? 'theme-pill py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-300 shadow-sm transition'
+                    : 'theme-pill py-1.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 transition';
+            });
+        }
+
+        function applyBadgeOffsetMode(mode, persist = false) {
+            badgeOffsetMode = mode;
+            if (persist) {
+                try { localStorage.setItem(STORAGE_KEYS.badgeOffsetMode, mode); } catch {}
+            }
+            const shouldPad = mode === 'on' || (mode === 'auto' && IS_NETLIFY_HOST);
+            document.documentElement.style.setProperty('--badge-offset', shouldPad ? '88px' : '0px');
+            netlifyDetectNote.textContent = IS_NETLIFY_HOST
+                ? 'ตรวจพบโฮสต์ Netlify (โหมดอัตโนมัติจะเว้น 88px)'
+                : 'ไม่ใช่โฮสต์ Netlify (โหมดอัตโนมัติจะเว้น 0px)';
+
+            offsetPills.forEach(p => {
+                const active = p.dataset.offset === mode;
+                p.className = active
+                    ? 'offset-pill py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-300 shadow-sm transition'
+                    : 'offset-pill py-1.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 transition';
+            });
+        }
+
+        // ==========================================
+        // Startup Load & Corrupted JSON Sanitization
+        // ==========================================
+        function isCorruptedJsonText(str) {
+            const s = String(str || '').trim();
+            return !s || s.startsWith('{') || s.includes('"detectedLang"') || s.includes('"translatedText"');
+        }
+
+        function loadLocalData() {
+            try {
+                const sp = localStorage.getItem(STORAGE_KEYS.phrases);
+                if (sp) quickPhrases = JSON.parse(sp);
+
+                const sh = localStorage.getItem(STORAGE_KEYS.history);
+                if (sh) {
+                    const parsed = JSON.parse(sh);
+                    if (Array.isArray(parsed)) {
+                        const cleaned = parsed.filter(item => item && !isCorruptedJsonText(item.translatedText || item.translation));
+                        if (cleaned.length !== parsed.length) {
+                            localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(cleaned));
+                        }
+                        historyData = cleaned;
+                    }
+                }
+
+                const sc = localStorage.getItem(STORAGE_KEYS.convoTurns);
+                if (sc) {
+                    const parsedConvo = JSON.parse(sc);
+                    if (Array.isArray(parsedConvo)) {
+                        const cleanedConvo = parsedConvo.filter(item => item && !item.loading && !isCorruptedJsonText(item.translatedText || item.translation));
+                        if (cleanedConvo.length !== parsedConvo.length) {
+                            localStorage.setItem(STORAGE_KEYS.convoTurns, JSON.stringify(cleanedConvo));
+                        }
+                        convoTurns = cleanedConvo;
+                    }
+                }
+
+                const sa = localStorage.getItem(STORAGE_KEYS.autoSpeak);
+                if (sa !== null) autoSpeak = sa === 'true';
+
+                const st = localStorage.getItem(STORAGE_KEYS.showTips);
+                if (st !== null) showTips = st === 'true';
+                showTipsToggle.checked = showTips;
+
+                const saf = localStorage.getItem(STORAGE_KEYS.autoFallback);
+                autoFallback = saf === null ? true : saf === 'true';
+                autoFallbackToggle.checked = autoFallback;
+                fallbackModelsWrap.classList.toggle('opacity-50', !autoFallback);
+
+                fallbackModelsInput.value = localStorage.getItem(STORAGE_KEYS.fallbackModels) || DEFAULT_FALLBACK_LIST;
+
+                const sTheme = localStorage.getItem(STORAGE_KEYS.themeMode) || 'auto';
+                applyTheme(['auto', 'light', 'dark'].includes(sTheme) ? sTheme : 'auto', false);
+
+                const sOffset = localStorage.getItem(STORAGE_KEYS.badgeOffsetMode) || 'auto';
+                applyBadgeOffsetMode(['auto', 'on', 'off'].includes(sOffset) ? sOffset : 'auto', false);
+
+                const sDir = localStorage.getItem(STORAGE_KEYS.textDir);
+                if (['auto', 'th-zh', 'zh-th'].includes(sDir)) currentTextDir = sDir;
+
+                const sMic = localStorage.getItem(STORAGE_KEYS.micLang);
+                if (['th-TH', 'zh-CN'].includes(sMic)) currentMicLang = sMic;
+
+                authMethodSelect.value = localStorage.getItem(STORAGE_KEYS.authMethod) || DEFAULT_AUTH;
+                const savedModelSel = localStorage.getItem(STORAGE_KEYS.modelSelect) || DEFAULT_MODEL;
+                modelSelect.value = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash', 'custom'].includes(savedModelSel)
+                    ? savedModelSel
+                    : DEFAULT_MODEL;
+                customModelInput.value = localStorage.getItem(STORAGE_KEYS.customModel) || '';
+                customModelInput.classList.toggle('hidden', modelSelect.value !== 'custom');
+            } catch {}
+
+            updateAutoSpeakUI();
+            updateDirectionUI();
+            updateApiKeyUI();
+        }
+
+        function savePhrases() {
+            try { localStorage.setItem(STORAGE_KEYS.phrases, JSON.stringify(quickPhrases)); } catch {}
+        }
+        function saveHistory() {
+            try { localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(historyData)); } catch {}
+        }
+        function saveConvoTurns() {
+            try {
+                const persistable = convoTurns.filter(t => t && !t.loading && !isCorruptedJsonText(t.translatedText)).slice(-60);
+                localStorage.setItem(STORAGE_KEYS.convoTurns, JSON.stringify(persistable));
+            } catch {}
+        }
+
+        // ==========================================
+        // Input Controls & Language Direction UI
+        // ==========================================
+        function syncInputControls() {
+            const hasText = sourceInput.value.length > 0;
+            clearInputBtn.classList.toggle('hidden', !hasText);
+            pasteInputBtn.classList.toggle('hidden', hasText);
+            sourceInput.style.height = 'auto';
+            sourceInput.style.height = Math.min(Math.max(sourceInput.scrollHeight, 84), 220) + 'px';
+        }
+        function syncConvoInputControls() {
+            clearConvoInputBtn.classList.toggle('hidden', convoTypeInput.value.length === 0);
+        }
+        function detectLanguage(text) {
+            const zhCount = (text.match(/[\u4E00-\u9FFF]/g) || []).length;
+            const thCount = (text.match(/[\u0E00-\u0E7F]/g) || []).length;
+            if (zhCount > 0 && thCount === 0) return 'zh';
+            if (thCount > 0 && zhCount === 0) return 'th';
+            return zhCount > thCount ? 'zh' : 'th';
+        }
+        function updateDirectionUI() {
+            dirPills.forEach(p => {
+                const active = p.dataset.dir === currentTextDir;
+                p.className = active
+                    ? 'dir-pill min-h-[38px] py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-sm transition'
+                    : 'dir-pill min-h-[38px] py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition';
+            });
+
+            if (currentTextDir === 'th-zh') {
+                activeDirLabel.textContent = '🇹🇭 ไทย → 🇨🇳 จีน';
+                currentMicLang = 'th-TH';
+            } else if (currentTextDir === 'zh-th') {
+                activeDirLabel.textContent = '🇨🇳 จีน → 🇹🇭 ไทย';
+                currentMicLang = 'zh-CN';
+            } else {
+                activeDirLabel.textContent = 'อัตโนมัติ (ไทย ↔ จีน)';
+            }
+
+            micLangPills.forEach(p => {
+                const active = p.dataset.miclang === currentMicLang;
+                p.className = active
+                    ? 'mic-lang-pill px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-300 shadow-sm transition'
+                    : 'mic-lang-pill px-2.5 py-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition';
+            });
+            syncInputControls();
+        }
+        function handleSwapLanguage() {
+            haptic();
+            if (currentTextDir === 'th-zh') currentTextDir = 'zh-th';
+            else if (currentTextDir === 'zh-th') currentTextDir = 'th-zh';
+            else {
+                const d = sourceInput.value.trim() ? detectLanguage(sourceInput.value) : (lastResult?.detectedLang || 'th');
+                currentTextDir = d === 'zh' ? 'th-zh' : 'zh-th';
+            }
+            try { localStorage.setItem(STORAGE_KEYS.textDir, currentTextDir); } catch {}
+            if (lastResult && lastResult.translatedText) {
+                sourceInput.value = lastResult.translatedText;
+            }
+            updateDirectionUI();
+            showToast(currentTextDir === 'th-zh' ? 'สลับเป็น 🇹🇭 ไทย → 🇨🇳 จีน' : 'สลับเป็น 🇨🇳 จีน → 🇹🇭 ไทย');
+        }
+
+        // ==========================================
+        // Robust Structured JSON Parser & Recovery
+        // ==========================================
+        function unescapeJsonFragment(str) {
+            return String(str || '')
+                .replace(/\\n/g, '\n')
+                .replace(/\\r/g, '\r')
+                .replace(/\\t/g, '\t')
+                .replace(/\\"/g, '"')
+                .replace(/\\\\/g, '\\');
+        }
+        function extractJsonField(text, key) {
+            const fullRe = new RegExp(`"${key}"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"`);
+            const fullMatch = text.match(fullRe);
+            if (fullMatch) return unescapeJsonFragment(fullMatch[1]).trim();
+            const partialRe = new RegExp(`"${key}"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)$`);
+            const partialMatch = text.match(partialRe);
+            if (partialMatch) return unescapeJsonFragment(partialMatch[1]).trim();
+            return '';
+        }
+        function parseTranslationResponse(apiJson, sourceText, fallbackSourceLang) {
+            const parts = apiJson?.candidates?.[0]?.content?.parts || [];
+            let rawText = parts
+                .filter(p => !p.thought && typeof p.text === 'string')
+                .map(p => p.text)
+                .join('')
+                .trim();
+
+            if (!rawText) throw new Error('คำตอบจากโมเดลว่างเปล่า กรุณาลองอีกครั้ง');
+            rawText = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+
+            let parsed = null;
+            try {
+                parsed = JSON.parse(rawText);
+            } catch {
+                const extTranslated = extractJsonField(rawText, 'translatedText') || extractJsonField(rawText, 'translation');
+                if (extTranslated && !isCorruptedJsonText(extTranslated)) {
+                    parsed = {
+                        detectedLang: extractJsonField(rawText, 'detectedLang') || fallbackSourceLang,
+                        targetLang: extractJsonField(rawText, 'targetLang'),
+                        sourceText: extractJsonField(rawText, 'sourceText') || sourceText,
+                        translatedText: extTranslated,
+                        pinyin: extractJsonField(rawText, 'pinyin'),
+                        thaiPronunciation: extractJsonField(rawText, 'thaiPronunciation') || extractJsonField(rawText, 'thaiReading'),
+                        pronunciationTip: extractJsonField(rawText, 'pronunciationTip')
+                    };
+                }
+            }
+
+            if (!parsed || typeof parsed !== 'object') {
+                throw new Error('รูปแบบคำตอบจากโมเดลไม่สมบูรณ์ กรุณาลองอีกครั้ง');
+            }
+
+            const translated = String(parsed.translatedText || parsed.translation || '').trim();
+            if (isCorruptedJsonText(translated)) {
+                throw new Error('คำแปลจากโมเดลไม่สมบูรณ์ กรุณาลองอีกครั้ง');
+            }
+
+            const detectedLang = parsed.detectedLang === 'zh' ? 'zh' : (parsed.detectedLang === 'th' ? 'th' : fallbackSourceLang);
+            const targetLang = detectedLang === 'zh' ? 'th' : 'zh';
+            return {
+                detectedLang,
+                targetLang,
+                sourceText: String(parsed.sourceText || sourceText).trim(),
+                translatedText: translated,
+                pinyin: String(parsed.pinyin || '').trim(),
+                thaiPronunciation: String(parsed.thaiPronunciation || parsed.thaiReading || '').trim(),
+                pronunciationTip: String(parsed.pronunciationTip || '').trim()
+            };
+        }
+
+        // ==========================================
+        // Resilient Gemini API Engine (Auto-Retry + Fallback)
+        // ==========================================
+        function isTransientStatus(status, errorCode) {
+            return [429, 500, 502, 503, 504].includes(status) || errorCode === 'TIMEOUT';
+        }
+
+        async function executeSingleFetch({ apiKey, authMethod, model, bodyPayload, timeoutMs = 15000 }) {
+            const safeModel = cleanStr(model) || DEFAULT_MODEL;
+            let url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(safeModel)}:generateContent`;
+            const headers = { 'Content-Type': 'application/json' };
+            if (authMethod === 'query') url += `?key=${encodeURIComponent(apiKey)}`;
+            else headers['x-goog-api-key'] = apiKey;
+
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify(bodyPayload),
+                    signal: controller.signal
+                });
+                const rawText = await res.text();
+                let json = null;
+                try { json = JSON.parse(rawText); } catch {}
+                if (res.ok) return { ok: true, status: res.status, json, model: safeModel, authMethod };
+                const errObj = json?.error || {};
+                return {
+                    ok: false,
+                    status: res.status,
+                    errorCode: String(errObj.status || errObj.code || ''),
+                    message: redactSecrets(errObj.message || rawText || `HTTP ${res.status}`, apiKey),
+                    model: safeModel,
+                    authMethod
+                };
+            } catch (err) {
+                const isAbort = err && err.name === 'AbortError';
+                return {
+                    ok: false,
+                    status: 0,
+                    errorCode: isAbort ? 'TIMEOUT' : 'NETWORK_ERROR',
+                    message: isAbort
+                        ? `หมดเวลารอการตอบกลับ (${Math.round(timeoutMs / 1000)} วินาที)`
+                        : redactSecrets(err?.message || String(err), apiKey),
+                    model: safeModel,
+                    authMethod
+                };
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        async function callGeminiWithResilience({ apiKey, authMethod, bodyPayload, onStatus }) {
+            const chain = getFallbackChain();
+            const primary = chain[0];
+            const attempts = [];
+            let allTransient = true;
+
+            // Pass 1: Walk through Primary -> Fallback chain
+            for (let i = 0; i < chain.length; i++) {
+                const model = chain[i];
+                if (i > 0 && onStatus) {
+                    onStatus(`คิวแน่น กำลังสลับไป ${shortModelName(model)}...`);
+                }
+                const res = await executeSingleFetch({ apiKey, authMethod, model, bodyPayload, timeoutMs: 15000 });
+                attempts.push({ model, status: res.status, errorCode: res.errorCode || '', message: res.message || '' });
+
+                if (res.ok) {
+                    return { ok: true, json: res.json, usedModel: model, isFallback: model !== primary, attempts };
+                }
+                if (!isTransientStatus(res.status, res.errorCode)) {
+                    allTransient = false;
+                    // Auth / invalid key / bad request errors shouldn't burn through fallback chain unnecessarily unless 404 model not found
+                    if (res.status !== 404) break;
+                }
+            }
+
+            // Pass 2: If all models hit transient errors, wait 1.5s and do one quick final retry
+            if (allTransient && autoFallback && chain.length > 0) {
+                const retryModel = chain.length > 1 ? chain[1] : chain[0];
+                if (onStatus) onStatus(`รอสักครู่ ลองใหม่ด้วย ${shortModelName(retryModel)}...`);
+                await sleep(1500);
+                const finalRes = await executeSingleFetch({ apiKey, authMethod, model: retryModel, bodyPayload, timeoutMs: 15000 });
+                attempts.push({ model: retryModel + ' (retry)', status: finalRes.status, errorCode: finalRes.errorCode || '', message: finalRes.message || '' });
+                if (finalRes.ok) {
+                    return { ok: true, json: finalRes.json, usedModel: retryModel, isFallback: retryModel !== primary, attempts };
+                }
+            }
+
+            const lastErr = attempts[attempts.length - 1] || { status: 0, errorCode: 'UNKNOWN', message: 'Unknown error' };
+            const diagLog = redactSecrets([
+                '=== Smart Context Translator Diagnostic ===',
+                `Status: ${lastErr.status > 0 ? 'HTTP ' + lastErr.status : lastErr.errorCode}${lastErr.errorCode && lastErr.status > 0 ? ` (${lastErr.errorCode})` : ''}`,
+                `Auth Method: ${authMethod}`,
+                `Models Attempted: ${attempts.map(a => `${a.model} [${a.status || a.errorCode}]`).join(' -> ')}`,
+                `Message: ${lastErr.message}`
+            ].join('\n'), apiKey);
+
+            return { ok: false, lastErr, diagLog, attempts };
+        }
+
+        // ==========================================
+        // Translation Engine
+        // ==========================================
+        async function translateText(text, explicitDir = null, onStatus = null) {
+            const apiKey = getSavedApiKey();
+            if (!apiKey) return { noKey: true };
+
+            const dirMode = explicitDir || currentTextDir;
+            const fallbackSourceLang = dirMode === 'zh-th' ? 'zh' : (dirMode === 'th-zh' ? 'th' : detectLanguage(text));
+
+            const toneRule = {
+                general: 'ทั่วไป: ภาษาธรรมชาติแบบคนจีน/ไทยพูดจริงในชีวิตประจำวัน',
+                work: 'คุยงาน/เทคนิค/โรงงาน: ชัดเจน กระชับ ใช้ศัพท์หน้างาน/เทคนิคจริงที่เข้าใจตรงกัน',
+                polite: 'สุภาพ: สำนวนสุภาพ นุ่มนวล เหมาะกับผู้ใหญ่หรือลูกค้า (เช่น ใช้ 请, 您, 稍候)'
+            }[currentContext];
+
+            const dirRule = dirMode === 'th-zh'
+                ? 'ทิศทาง: แปลจากภาษาไทยเป็นภาษาจีนตัวย่อเท่านั้น (detectedLang="th", targetLang="zh")'
+                : dirMode === 'zh-th'
+                    ? 'ทิศทาง: แปลจากภาษาจีนเป็นภาษาไทยเท่านั้น (detectedLang="zh", targetLang="th")'
+                    : 'ทิศทาง: ตรวจจับภาษาต้นฉบับว่าเป็นไทยหรือจีน แล้วแปลเป็นอีกภาษา';
+
+            const systemPrompt = `คุณเป็นผู้เชี่ยวชาญการแปลไทย-จีนที่ตรงบริบท (เช่น "ต้องเติมน้ำมันนะ" = เติมน้ำมันรถ ไม่ใช่ให้กำลังใจ, "เลิกงานแล้ว" = 下班了)
+บริบท: ${toneRule}
+${dirRule}
+ตอบกลับเป็น JSON เท่านั้นตามโครงสร้างนี้:
+{
+  "detectedLang": "th" หรือ "zh",
+  "targetLang": "zh" หรือ "th",
+  "sourceText": "ข้อความต้นฉบับ",
+  "translatedText": "คำแปลที่ตรงบริบท (จีนตัวย่อถ้าเป้าหมายเป็นจีน)",
+  "pinyin": "พินอินมีวรรณยุกต์ของข้อความภาษาจีน (ทั้งฝั่งไทย->จีน และ จีน->ไทย)",
+  "thaiPronunciation": "คำอ่านภาษาไทยแยกพยางค์ 1-ต่อ-1 ตรงกับพินอินเพื่อไว้หัดพูดจีน คั่นพยางค์ด้วยขีดกลาง (-) เช่น ห่าว-เตอะ, จือ-เต้า-เลอ ห้ามใช้ IPA",
+  "pronunciationTip": "เคล็ดลับสั้นๆ 1 ประโยคภาษาไทยสำหรับเสียงหรือวรรณยุกต์จีนที่ออกยาก (เว้นว่างถ้าประโยคง่าย)"
+}`;
+
+            const bodyPayload = {
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                contents: [{ parts: [{ text }] }],
+                generationConfig: {
+                    responseMimeType: 'application/json',
+                    maxOutputTokens: 2048,
+                    temperature: 0.2
+                }
+            };
+
+            const res = await callGeminiWithResilience({
+                apiKey,
+                authMethod: getAuthMethod(),
+                bodyPayload,
+                onStatus
+            });
+
+            if (!res.ok) {
+                const friendly = res.lastErr.status === 503
+                    ? 'เซิร์ฟเวอร์โมเดลคิวแน่นชั่วคราว (HTTP 503) ลองสลับโมเดลสำรองแล้วแต่ยังไม่ว่าง กรุณากดลองอีกครั้งในอีกสักครู่ค่ะ'
+                    : `เกิดข้อผิดพลาด (${res.lastErr.status > 0 ? 'HTTP ' + res.lastErr.status : res.lastErr.errorCode}) กรุณาตรวจสอบ API Key หรือกดลองอีกครั้งค่ะ`;
+                return { ok: false, friendlyMsg: friendly, diagLog: res.diagLog };
+            }
+
+            try {
+                const parsed = parseTranslationResponse(res.json, text, fallbackSourceLang);
+                return {
+                    ok: true,
+                    result: {
+                        ...parsed,
+                        usedModel: res.usedModel,
+                        isFallback: res.isFallback,
+                        time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
+                    }
+                };
+            } catch (e) {
+                return {
+                    ok: false,
+                    friendlyMsg: e.message || 'คำตอบจากโมเดลไม่สมบูรณ์ กรุณาลองอีกครั้ง',
+                    diagLog: `=== Smart Context Translator Diagnostic ===\nModel: ${res.usedModel}\nParse Error: ${e.message}`
+                };
+            }
+        }
+
+        // ==========================================
+        // Render Result Card (Tab 1)
+        // ==========================================
+        function showResultCard(res) {
+            lastResult = res;
+            const isTargetZh = res.targetLang === 'zh';
+
+            resultDirPill.textContent = isTargetZh ? '🇹🇭 ไทย → 🇨🇳 จีน' : '🇨🇳 จีน → 🇹🇭 ไทย';
+            resultTimeLabel.textContent = res.time || '';
+
+            if (res.isFallback) {
+                resultFallbackPill.textContent = `⚡ สำรอง: ${shortModelName(res.usedModel)}`;
+                resultFallbackPill.classList.remove('hidden');
+            } else {
+                resultFallbackPill.classList.add('hidden');
+            }
+
+            translatedText.textContent = res.translatedText;
+
+            if (isTargetZh) {
+                if (res.pinyin) {
+                    pinyinLine.textContent = res.pinyin;
+                    pinyinLine.classList.remove('hidden');
+                } else {
+                    pinyinLine.classList.add('hidden');
+                }
+                if (res.thaiPronunciation) {
+                    thaiPronText.textContent = res.thaiPronunciation;
+                    thaiPronBox.classList.remove('hidden');
+                } else {
+                    thaiPronBox.classList.add('hidden');
+                }
+                zhOriginPracticeBox.classList.add('hidden');
+            } else {
+                pinyinLine.classList.add('hidden');
+                thaiPronBox.classList.add('hidden');
+                // Show compact original Chinese practice sub-card
+                zhOriginText.textContent = res.sourceText;
+                zhOriginPinyin.textContent = res.pinyin || '';
+                zhOriginThaiPron.textContent = res.thaiPronunciation || '';
+                zhOriginThaiPron.classList.toggle('hidden', !res.thaiPronunciation);
+                zhOriginPracticeBox.classList.remove('hidden');
+            }
+
+            if (showTips && res.pronunciationTip) {
+                pronTipText.textContent = res.pronunciationTip;
+                pronTipBox.classList.remove('hidden');
+            } else {
+                pronTipBox.classList.add('hidden');
+            }
+
+            resultCard.classList.remove('hidden');
+        }
+
+        async function runTextTranslation(overrideText = null, overrideDir = null) {
+            const text = (overrideText !== null ? overrideText : sourceInput.value).trim();
+            if (!text) {
+                showToast('กรุณาพิมพ์หรือพูดข้อความที่ต้องการแปล');
+                return;
+            }
+            if (overrideText !== null) sourceInput.value = overrideText;
+            updateDirectionUI();
+
+            textErrorCard.classList.add('hidden');
+            noKeyPromptCard.classList.add('hidden');
+
+            if (!getSavedApiKey()) {
+                noKeyPromptCard.classList.remove('hidden');
+                resultCard.classList.add('hidden');
+                return;
+            }
+
+            translateBtn.disabled = true;
+            translateBtnText.textContent = 'กำลังแปล...';
+            translateSpinner.classList.remove('hidden');
+
+            try {
+                const outcome = await translateText(text, overrideDir, (statusMsg) => {
+                    translateBtnText.textContent = statusMsg;
+                });
+                if (outcome.noKey) {
+                    noKeyPromptCard.classList.remove('hidden');
+                    return;
+                }
+                if (!outcome.ok) {
+                    resultCard.classList.add('hidden');
+                    textErrorMessage.textContent = outcome.friendlyMsg;
+                    lastTextDiag = outcome.diagLog || '';
+                    textDiagPre.textContent = lastTextDiag;
+                    textErrorCard.classList.remove('hidden');
+                    return;
+                }
+                showResultCard(outcome.result);
+                addHistoryItem(outcome.result);
+                if (autoSpeak && outcome.result.translatedText) {
+                    speakText(outcome.result.translatedText, outcome.result.targetLang, 1.0);
+                }
+            } finally {
+                translateBtn.disabled = false;
+                translateBtnText.textContent = 'แปลภาษา';
+                translateSpinner.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // Conversation Mode & Smart Scroll Controller
+        // ==========================================
+        function getDistanceFromConvoBottom() {
+            return convoList.scrollHeight - convoList.scrollTop - convoList.clientHeight;
+        }
+        function updateConvoScrollUI() {
+            const dist = getDistanceFromConvoBottom();
+            isNearConvoBottom = dist <= 100;
+            const shouldShowJump = dist > 100 && convoTurns.length > 0;
+
+            if (isNearConvoBottom) hasUnreadConvoMsg = false;
+
+            if (shouldShowJump) {
+                jumpLatestBtn.classList.remove('jump-latest-hidden');
+                jumpLatestBtn.classList.add('jump-latest-visible');
+                if (hasUnreadConvoMsg) {
+                    jumpLatestLabel.textContent = '↓ ข้อความใหม่';
+                    jumpLatestDot.classList.remove('hidden');
+                } else {
+                    jumpLatestLabel.textContent = '↓ ล่าสุด';
+                    jumpLatestDot.classList.add('hidden');
+                }
+            } else {
+                jumpLatestBtn.classList.add('jump-latest-hidden');
+                jumpLatestBtn.classList.remove('jump-latest-visible');
+                jumpLatestDot.classList.add('hidden');
+            }
+        }
+        function scrollConvoToBottom(behavior = 'smooth') {
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    convoList.scrollTo({ top: convoList.scrollHeight, behavior });
+                    isNearConvoBottom = true;
+                    hasUnreadConvoMsg = false;
+                    updateConvoScrollUI();
+                });
+            });
+        }
+
+        async function runConvoTranslation(text, dir) {
+            const trimmed = text.trim();
+            if (!trimmed) return;
+            convoErrorCard.classList.add('hidden');
+
+            if (!getSavedApiKey()) {
+                showToast('กรุณาใส่ Gemini API Key ในปุ่ม ⚙️ ก่อนใช้งาน');
+                openSettingsModal();
+                return;
+            }
+
+            const detectedLang = dir === 'zh-th' ? 'zh' : 'th';
+            const tempId = Date.now();
+            const timeStr = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+            convoTurns.push({ id: tempId, sourceText: trimmed, detectedLang, time: timeStr, loading: true, statusText: 'กำลังแปล...' });
+            renderConvoList({ scrollMode: 'force-smooth' });
+
+            const outcome = await translateText(trimmed, dir, (statusMsg) => {
+                const t = convoTurns.find(x => x.id === tempId);
+                if (t) {
+                    t.statusText = statusMsg;
+                    const statusEl = convoList.querySelector(`[data-turn-status="${tempId}"]`);
+                    if (statusEl) statusEl.textContent = statusMsg;
+                }
+            });
+
+            if (!outcome.ok) {
+                convoTurns = convoTurns.filter(t => t.id !== tempId);
+                renderConvoList({ scrollMode: 'if-near' });
+                convoErrorMessage.textContent = outcome.friendlyMsg;
+                lastConvoDiag = outcome.diagLog || '';
+                convoErrorCard.classList.remove('hidden');
+                if (isNearConvoBottom) scrollConvoToBottom('smooth');
+                return;
+            }
+
+            const idx = convoTurns.findIndex(t => t.id === tempId);
+            if (idx !== -1) {
+                convoTurns[idx] = { id: tempId, ...outcome.result, loading: false };
+            }
+            saveConvoTurns();
+
+            if (isNearConvoBottom) {
+                renderConvoList({ scrollMode: 'force-smooth' });
+            } else {
+                hasUnreadConvoMsg = true;
+                renderConvoList({ scrollMode: 'none' });
+            }
+
+            addHistoryItem(outcome.result);
+            if (autoSpeak && outcome.result.translatedText) {
+                speakText(outcome.result.translatedText, outcome.result.targetLang, 1.0);
+            }
+        }
+
+        function renderConvoList(options = {}) {
+            const { scrollMode = 'none' } = options;
+            const prevScrollTop = convoList.scrollTop;
+            convoList.querySelectorAll('.convo-card').forEach(el => el.remove());
+
+            if (convoTurns.length === 0) {
+                convoEmptyState.classList.remove('hidden');
+                updateConvoScrollUI();
+                return;
+            }
+            convoEmptyState.classList.add('hidden');
+
+            convoTurns.forEach(turn => {
+                const isThToZh = (turn.detectedLang || turn.source_lang) === 'th';
+                const translated = turn.translatedText || turn.translation || '';
+                const source = turn.sourceText || turn.source || '';
+                const thaiPron = turn.thaiPronunciation || turn.thaiReading || '';
+                const targetLang = turn.targetLang || (isThToZh ? 'zh' : 'th');
+                const zhForAudio = isThToZh ? translated : source;
+
+                const card = document.createElement('div');
+                card.className = `convo-card rounded-3xl p-4 shadow-sm border transition-colors ${
+                    isThToZh
+                        ? 'bg-blue-50/90 dark:bg-blue-950/40 border-blue-200/80 dark:border-blue-900/70 ml-6'
+                        : 'bg-white dark:bg-slate-900 border-rose-200/90 dark:border-rose-900/60 mr-6'
+                }`;
+
+                if (turn.loading) {
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mb-1.5">
+                            <span class="font-bold ${isThToZh ? 'text-blue-600 dark:text-blue-400' : 'text-rose-600 dark:text-rose-400'}">${isThToZh ? '🇹🇭 ไทย → 🇨🇳 จีน' : '🇨🇳 จีน → 🇹🇭 ไทย'}</span>
+                            <span>${escapeHtml(turn.time || '')}</span>
+                        </div>
+                        <p class="text-sm text-slate-800 dark:text-slate-200 mb-2.5 font-zh">${escapeHtml(source)}</p>
+                        <div class="flex items-center gap-2 text-xs text-blue-600 dark:text-blue-400 font-semibold">
+                            <div class="flex items-center gap-1">
+                                <span class="typing-dot w-1.5 h-1.5 rounded-full bg-current"></span>
+                                <span class="typing-dot w-1.5 h-1.5 rounded-full bg-current"></span>
+                                <span class="typing-dot w-1.5 h-1.5 rounded-full bg-current"></span>
+                            </div>
+                            <span data-turn-status="${turn.id}">${escapeHtml(turn.statusText || 'กำลังแปล...')}</span>
+                        </div>
+                    `;
+                } else {
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[11px] font-bold ${isThToZh ? 'text-blue-700 dark:text-blue-300' : 'text-rose-600 dark:text-rose-400'}">
+                                    ${isThToZh ? '🇹🇭 ไทย → 🇨🇳 จีน' : '🇨🇳 จีน → 🇹🇭 ไทย'}
+                                </span>
+                                ${turn.isFallback ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300">⚡ ${escapeHtml(shortModelName(turn.usedModel))}</span>` : ''}
+                                ${turn.time ? `<span class="text-[10px] text-slate-400">• ${escapeHtml(turn.time)}</span>` : ''}
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <button type="button" class="convo-speak-btn h-8 px-2 rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs border border-slate-200/80 dark:border-slate-700 active:scale-95" title="ฟังปกติ">🔊</button>
+                                <button type="button" class="convo-slow-btn h-8 px-2 rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-bold border border-slate-200/80 dark:border-slate-700 active:scale-95" title="ฟังช้า 0.7x">🐢</button>
+                                <button type="button" class="convo-fs-btn h-8 px-2 rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold border border-slate-200/80 dark:border-slate-700 active:scale-95" title="เต็มจอ">⛶</button>
+                                <button type="button" class="convo-copy-btn h-8 px-2 rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs border border-slate-200/80 dark:border-slate-700 active:scale-95" title="คัดลอก">📋</button>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-1 font-zh">${escapeHtml(source)}</p>
+                        <p class="text-xl font-bold text-slate-900 dark:text-white leading-snug break-words font-zh">${escapeHtml(translated)}</p>
+                        ${turn.pinyin ? `<p class="text-xs text-blue-600 dark:text-blue-400 font-semibold mt-0.5">${escapeHtml(turn.pinyin)}</p>` : ''}
+                        ${thaiPron ? `
+                            <div class="mt-2 inline-block ${isThToZh ? 'bg-white/80 dark:bg-slate-900/70 border-blue-200/80 dark:border-blue-800/70 text-blue-950 dark:text-blue-100' : 'bg-rose-50/90 dark:bg-rose-950/40 border-rose-200/80 dark:border-rose-900/60 text-rose-950 dark:text-rose-100'} border rounded-xl px-3 py-1.5 text-sm font-bold leading-snug">
+                                <span class="text-[10px] font-semibold opacity-70 block">🗣️ คำอ่านไทย</span>
+                                ${escapeHtml(thaiPron)}
+                            </div>` : ''}
+                    `;
+                    card.querySelector('.convo-speak-btn').addEventListener('click', () => { haptic(); speakText(translated, targetLang, 1.0); });
+                    card.querySelector('.convo-slow-btn').addEventListener('click', () => { haptic(); speakText(zhForAudio, 'zh', 0.7); });
+                    card.querySelector('.convo-fs-btn').addEventListener('click', () => { haptic(); openFullscreen({ ...turn, sourceText: source, translatedText: translated, thaiPronunciation: thaiPron, targetLang }); });
+                    card.querySelector('.convo-copy-btn').addEventListener('click', () => { haptic(); copyToClipboard(translated); showToast('คัดลอกคำแปลแล้ว'); });
+                }
+                convoList.insertBefore(card, convoErrorCard);
+            });
+
+            if (scrollMode === 'force-smooth') scrollConvoToBottom('smooth');
+            else if (scrollMode === 'force-instant') scrollConvoToBottom('auto');
+            else if (scrollMode === 'if-near' && isNearConvoBottom) scrollConvoToBottom('smooth');
+            else {
+                convoList.scrollTop = prevScrollTop;
+                updateConvoScrollUI();
+            }
+        }
+
+        // ==========================================
+        // Quick Phrases & History Drawer
+        // ==========================================
+        function renderQuickPhrases() {
+            resetPhrasesBtn.classList.toggle('hidden', !isManagingPhrases);
+            quickPhrasesList.innerHTML = '';
+            quickPhrases.forEach((phrase, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = isManagingPhrases
+                    ? 'min-h-[40px] px-3.5 py-2 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-xs font-semibold flex items-center gap-1.5 active:scale-95 transition'
+                    : 'min-h-[40px] px-3.5 py-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-700 text-slate-700 dark:text-slate-200 text-xs font-semibold shadow-sm active:scale-95 transition';
+                btn.innerHTML = isManagingPhrases
+                    ? `<span>${escapeHtml(phrase)}</span><span class="text-red-500 font-bold">✕</span>`
+                    : `<span>${escapeHtml(phrase)}</span>`;
+                btn.addEventListener('click', () => {
+                    haptic();
+                    if (isManagingPhrases) {
+                        quickPhrases.splice(idx, 1);
+                        savePhrases();
+                        renderQuickPhrases();
+                        showToast('ลบประโยคแล้ว');
+                    } else {
+                        runTextTranslation(phrase, 'th-zh');
+                    }
+                });
+                quickPhrasesList.appendChild(btn);
+            });
+        }
+
+        function addHistoryItem(res) {
+            if (!res || isCorruptedJsonText(res.translatedText)) return;
+            historyData.unshift({
+                id: Date.now(),
+                sourceText: res.sourceText,
+                translatedText: res.translatedText,
+                pinyin: res.pinyin || '',
+                thaiPronunciation: res.thaiPronunciation || '',
+                targetLang: res.targetLang,
+                time: res.time || new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
+            });
+            if (historyData.length > 60) historyData = historyData.slice(0, 60);
+            saveHistory();
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const count = historyData.length;
+            if (count > 0) {
+                historyBadge.textContent = count > 99 ? '99+' : String(count);
+                historyBadge.classList.remove('hidden');
+            } else {
+                historyBadge.classList.add('hidden');
+            }
+
+            const q = (historySearchInput.value || '').trim().toLowerCase();
+            const filtered = q
+                ? historyData.filter(item =>
+                    (item.sourceText || item.source || '').toLowerCase().includes(q) ||
+                    (item.translatedText || item.translation || '').toLowerCase().includes(q) ||
+                    (item.pinyin || '').toLowerCase().includes(q) ||
+                    (item.thaiPronunciation || item.thaiReading || '').toLowerCase().includes(q)
+                )
+                : historyData;
+
+            if (filtered.length === 0) {
+                historyList.innerHTML = `<p class="text-center text-xs text-slate-400 py-10">${q ? 'ไม่พบประวัติที่ค้นหา' : 'ยังไม่มีประวัติการแปล'}</p>`;
+                return;
+            }
+
+            historyList.innerHTML = '';
+            filtered.forEach(item => {
+                const source = item.sourceText || item.source || '';
+                const translated = item.translatedText || item.translation || '';
+                const thaiPron = item.thaiPronunciation || item.thaiReading || '';
+                const targetLang = item.targetLang || item.target_lang || 'zh';
+                const zhForAudio = targetLang === 'zh' ? translated : source;
+
+                const div = document.createElement('div');
+                div.className = 'p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 space-y-1.5';
+                div.innerHTML = `
+                    <div class="flex items-center justify-between text-[11px] text-slate-400">
+                        <span>${targetLang === 'zh' ? '🇹🇭 → 🇨🇳' : '🇨🇳 → 🇹🇭'} • ${escapeHtml(item.time || '')}</span>
+                        <button type="button" class="hist-del-btn w-7 h-7 rounded-full hover:bg-red-100 dark:hover:bg-red-950/60 text-slate-400 hover:text-red-500 font-bold flex items-center justify-center" title="ลบรายการนี้">✕</button>
+                    </div>
+                    <div class="hist-load-area cursor-pointer">
+                        <p class="text-xs text-slate-500 dark:text-slate-400 font-zh">${escapeHtml(source)}</p>
+                        <p class="text-base font-bold text-slate-900 dark:text-white break-words font-zh">${escapeHtml(translated)}</p>
+                        ${item.pinyin ? `<p class="text-xs text-blue-600 dark:text-blue-400">${escapeHtml(item.pinyin)}</p>` : ''}
+                        ${thaiPron ? `<div class="mt-1 inline-block bg-blue-50 dark:bg-blue-950/60 border border-blue-200/70 dark:border-blue-800 text-blue-900 dark:text-blue-200 rounded-lg px-2.5 py-1 text-xs font-bold">${escapeHtml(thaiPron)}</div>` : ''}
+                    </div>
+                    <div class="flex items-center gap-1.5 pt-1">
+                        <button type="button" class="hist-speak-btn text-[11px] font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-xl">🔊 ฟัง</button>
+                        <button type="button" class="hist-slow-btn text-[11px] font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-xl">🐢 0.7x</button>
+                        <button type="button" class="hist-copy-btn text-[11px] font-bold text-blue-600 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/70 px-3 py-1.5 rounded-xl">📋 คัดลอก</button>
+                    </div>
+                `;
+                div.querySelector('.hist-del-btn').addEventListener('click', () => {
+                    haptic();
+                    historyData = historyData.filter(h => h.id !== item.id);
+                    saveHistory();
+                    renderHistory();
+                });
+                div.querySelector('.hist-load-area').addEventListener('click', () => {
+                    haptic();
+                    historyModal.classList.add('hidden');
+                    tabTextBtn.click();
+                    sourceInput.value = source;
+                    syncInputControls();
+                    runTextTranslation(source, targetLang === 'zh' ? 'th-zh' : 'zh-th');
+                });
+                div.querySelector('.hist-speak-btn').addEventListener('click', () => { haptic(); speakText(translated, targetLang, 1.0); });
+                div.querySelector('.hist-slow-btn').addEventListener('click', () => { haptic(); speakText(zhForAudio, 'zh', 0.7); });
+                div.querySelector('.hist-copy-btn').addEventListener('click', () => { haptic(); copyToClipboard(translated); showToast('คัดลอกคำแปลแล้ว'); });
+                historyList.appendChild(div);
+            });
+        }
+
+        // ==========================================
+        // Settings Modal & Real Connection Test
+        // ==========================================
+        function updateApiKeyUI() {
+            const hasKey = getSavedApiKey().length > 0;
+            if (hasKey) {
+                apiKeyStatusDot.className = 'absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900';
+                apiKeyBadge.textContent = 'บันทึก Key แล้ว';
+                apiKeyBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800';
+            } else {
+                apiKeyStatusDot.className = 'absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-white dark:border-slate-900';
+                apiKeyBadge.textContent = 'ยังไม่ได้ใส่ Key';
+                apiKeyBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800';
+            }
+        }
+
+        function openSettingsModal() {
+            apiKeyInput.value = getSavedApiKey();
+            apiKeyInput.type = 'password';
+            eyeIcon.textContent = '👁️';
+            updateApiKeyUI();
+            settingsModal.classList.remove('hidden');
+        }
+
+        async function handleSaveAndTestKey() {
+            haptic();
+            const key = cleanStr(apiKeyInput.value);
+            if (!key) {
+                showToast('กรุณาวาง Gemini API Key ก่อนกดบันทึก');
+                apiKeyInput.focus();
+                return;
+            }
+
+            apiKeyInput.value = key;
+            try {
+                localStorage.setItem(STORAGE_KEYS.apiKey, key);
+                localStorage.setItem(STORAGE_KEYS.authMethod, authMethodSelect.value);
+                localStorage.setItem(STORAGE_KEYS.modelSelect, modelSelect.value);
+                localStorage.setItem(STORAGE_KEYS.customModel, cleanStr(customModelInput.value));
+                localStorage.setItem(STORAGE_KEYS.autoFallback, String(autoFallback));
+                localStorage.setItem(STORAGE_KEYS.fallbackModels, fallbackModelsInput.value.trim() || DEFAULT_FALLBACK_LIST);
+            } catch {}
+            updateApiKeyUI();
+
+            settingsTestFeedback.classList.add('hidden');
+            saveTestKeyBtn.disabled = true;
+            saveTestKeyText.textContent = 'กำลังทดสอบ...';
+            testKeySpinner.classList.remove('hidden');
+
+            try {
+                const res = await callGeminiWithResilience({
+                    apiKey: key,
+                    authMethod: getAuthMethod(),
+                    bodyPayload: {
+                        contents: [{ parts: [{ text: 'Reply with {"status":"OK"}' }] }],
+                        generationConfig: { maxOutputTokens: 64, temperature: 0.1, responseMimeType: 'application/json' }
+                    },
+                    onStatus: (msg) => { saveTestKeyText.textContent = msg; }
+                });
+
+                if (res.ok) {
+                    settingsTestFeedback.innerHTML = `
+                        <div class="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-3.5 text-xs text-emerald-900 dark:text-emerald-200 space-y-1">
+                            <p class="font-bold">✅ เชื่อมต่อสำเร็จ พร้อมใช้งานแล้ว!</p>
+                            <p class="font-mono text-[11px] opacity-90">Model: ${escapeHtml(res.usedModel)}${res.isFallback ? ' (สลับโมเดลสำรองอัตโนมัติ)' : ''}</p>
+                        </div>
+                    `;
+                    settingsTestFeedback.classList.remove('hidden');
+                    showToast('เชื่อมต่อ API สำเร็จ!');
+                } else {
+                    settingsTestFeedback.innerHTML = `
+                        <div class="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-2xl p-3.5 text-xs text-red-900 dark:text-red-200 space-y-2">
+                            <p class="font-bold">❌ เชื่อมต่อไม่สำเร็จ</p>
+                            <pre class="bg-white/80 dark:bg-slate-900/80 rounded-xl p-2.5 text-[11px] font-mono whitespace-pre-wrap break-words">${escapeHtml(res.diagLog)}</pre>
+                        </div>
+                    `;
+                    settingsTestFeedback.classList.remove('hidden');
+                }
+            } finally {
+                saveTestKeyBtn.disabled = false;
+                saveTestKeyText.textContent = 'บันทึกและทดสอบการเชื่อมต่อ';
+                testKeySpinner.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // Audio: Web Speech Recognition & TTS
+        // ==========================================
+        function setupSpeechRecognition() {
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SR) return;
+            recognition = new SR();
+            recognition.interimResults = true;
+            recognition.maxAlternatives = 1;
+
+            recognition.onresult = (event) => {
+                let interim = '';
+                let finalText = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const t = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) finalText += t;
+                    else interim += t;
+                }
+                if (activeMicMode === 'text') {
+                    if (interim) {
+                        interimSpeechText.textContent = `🎤 ${interim}`;
+                        interimSpeechText.classList.remove('hidden');
+                    }
+                    if (finalText) {
+                        interimSpeechText.classList.add('hidden');
+                        sourceInput.value = finalText.trim();
+                        updateDirectionUI();
+                        const dir = currentTextDir === 'auto' ? (currentMicLang === 'zh-CN' ? 'zh-th' : 'th-zh') : currentTextDir;
+                        runTextTranslation(finalText.trim(), dir);
+                    }
+                } else if (activeMicMode === 'convo-th' || activeMicMode === 'convo-zh') {
+                    if (interim) listeningBannerText.textContent = `🎤 ${interim}`;
+                    if (finalText) {
+                        const dir = activeMicMode === 'convo-th' ? 'th-zh' : 'zh-th';
+                        runConvoTranslation(finalText.trim(), dir);
+                    }
+                }
+            };
+            recognition.onerror = (e) => {
+                if (e.error === 'not-allowed' || e.error === 'permission-denied') {
+                    showToast('กรุณาอนุญาตสิทธิ์ไมโครโฟนในตั้งค่าเบราว์เซอร์');
+                } else if (e.error !== 'aborted') {
+                    showToast('ไม่ได้ยินเสียง กรุณาลองพูดใหม่อีกครั้ง');
+                }
+                resetMicUI();
+            };
+            recognition.onend = () => resetMicUI();
+        }
+
+        function startListening(mode, langCode) {
+            haptic();
+            if (!recognition) {
+                showToast('เบราว์เซอร์นี้ไม่รองรับการสั่งงานด้วยเสียง');
+                return;
+            }
+            if (activeMicMode) {
+                recognition.stop();
+                return;
+            }
+            activeMicMode = mode;
+            recognition.lang = langCode;
+            if (mode === 'text') {
+                textMicBtn.classList.add('bg-rose-600', 'text-white', 'mic-recording');
+                textMicBtn.classList.remove('bg-slate-100', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-200');
+                textMicLabel.textContent = 'กำลังฟัง...';
+            } else {
+                listeningBanner.classList.remove('hidden');
+                if (mode === 'convo-th') {
+                    micThBtn.classList.add('mic-recording');
+                    micThLabel.textContent = 'กำลังฟัง...';
+                    listeningBannerText.textContent = '🇹🇭 กำลังฟังภาษาไทย...';
+                } else {
+                    micZhBtn.classList.add('mic-recording');
+                    micZhLabel.textContent = 'กำลังฟัง...';
+                    listeningBannerText.textContent = '🇨🇳 กำลังฟังภาษาจีน...';
+                }
+            }
+            try { recognition.start(); } catch { resetMicUI(); }
+        }
+
+        function resetMicUI() {
+            activeMicMode = null;
+            interimSpeechText.classList.add('hidden');
+            listeningBanner.classList.add('hidden');
+            textMicBtn.classList.remove('bg-rose-600', 'text-white', 'mic-recording');
+            textMicBtn.classList.add('bg-slate-100', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-200');
+            textMicLabel.textContent = 'พูด';
+            micThBtn.classList.remove('mic-recording');
+            micZhBtn.classList.remove('mic-recording');
+            micThLabel.textContent = 'พูดไทย';
+            micZhLabel.textContent = 'พูดจีน';
+        }
+
+        function speakText(text, lang, rate = 1.0) {
+            if (!text) return;
+            if (!('speechSynthesis' in window)) {
+                showToast('อุปกรณ์นี้ไม่รองรับการอ่านออกเสียง');
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            const targetPrefix = lang === 'zh' ? 'zh' : 'th';
+            const voices = window.speechSynthesis.getVoices() || [];
+            const matched = voices.find(v => v.lang.toLowerCase() === (lang === 'zh' ? 'zh-cn' : 'th-th'))
+                || voices.find(v => v.lang.toLowerCase().startsWith(targetPrefix));
+            if (matched) utter.voice = matched;
+            utter.lang = lang === 'zh' ? 'zh-CN' : 'th-TH';
+            utter.rate = rate;
+            window.speechSynthesis.speak(utter);
+        }
+
+        function updateAutoSpeakUI() {
+            autoSpeakToggle.checked = autoSpeak;
+            autoSpeakIcon.textContent = autoSpeak ? '🔊' : '🔇';
+            if (autoSpeak) {
+                autoSpeakBtn.classList.add('bg-blue-50', 'dark:bg-blue-950/60', 'text-blue-600', 'dark:text-blue-400');
+                autoSpeakBtn.classList.remove('bg-slate-100', 'dark:bg-slate-800', 'text-slate-400');
+            } else {
+                autoSpeakBtn.classList.remove('bg-blue-50', 'dark:bg-blue-950/60', 'text-blue-600', 'dark:text-blue-400');
+                autoSpeakBtn.classList.add('bg-slate-100', 'dark:bg-slate-800', 'text-slate-400');
+            }
+        }
+
+        // ==========================================
+        // Fullscreen Modal
+        // ==========================================
+        function openFullscreen(item) {
+            const isTargetZh = (item.targetLang || 'zh') === 'zh';
+            const mainText = item.translatedText || '';
+            const zhAudioText = isTargetZh ? item.translatedText : item.sourceText;
+            fullscreenData = {
+                mainText,
+                pinyin: item.pinyin || '',
+                thaiPron: item.thaiPronunciation || '',
+                subText: item.sourceText || '',
+                zhAudioText,
+                flipped: false
+            };
+            fullscreenMainText.textContent = fullscreenData.mainText;
+            fullscreenPinyinText.textContent = fullscreenData.pinyin;
+            fullscreenSubText.textContent = fullscreenData.subText;
+            if (fullscreenData.thaiPron) {
+                fullscreenThaiPronText.textContent = fullscreenData.thaiPron;
+                fullscreenThaiPronWrap.classList.remove('hidden');
+            } else {
+                fullscreenThaiPronWrap.classList.add('hidden');
+            }
+            fullscreenContent.classList.remove('rotate-180-smooth');
+            fullscreenModal.classList.remove('hidden');
+        }
+
+        // ==========================================
+        // Event Bindings
+        // ==========================================
+        function bindEvents() {
+            // Quick Theme Toggle in Header
+            quickThemeBtn.addEventListener('click', () => {
+                haptic();
+                const isDark = document.documentElement.classList.contains('dark');
+                applyTheme(isDark ? 'light' : 'dark', true);
+                showToast(isDark ? 'เปลี่ยนเป็นโหมดสว่าง ☀️' : 'เปลี่ยนเป็นโหมดมืด 🌙');
+            });
+
+            // Tabs
+            tabTextBtn.addEventListener('click', () => {
+                haptic();
+                appShell.classList.remove('app-shell-convo');
+                appShell.classList.add('min-h-screen');
+                textModeSection.classList.remove('hidden');
+                convoModeSection.classList.add('hidden');
+                tabTextBtn.className = 'min-h-[40px] py-2 rounded-xl text-sm font-bold bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-300 shadow-sm transition';
+                tabConvoBtn.className = 'min-h-[40px] py-2 rounded-xl text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition';
+            });
+            tabConvoBtn.addEventListener('click', () => {
+                haptic();
+                appShell.classList.add('app-shell-convo');
+                appShell.classList.remove('min-h-screen');
+                textModeSection.classList.add('hidden');
+                convoModeSection.classList.remove('hidden');
+                tabConvoBtn.className = 'min-h-[40px] py-2 rounded-xl text-sm font-bold bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-300 shadow-sm transition';
+                tabTextBtn.className = 'min-h-[40px] py-2 rounded-xl text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition';
+                scrollConvoToBottom('auto');
+            });
+
+            // Auto Speak
+            autoSpeakBtn.addEventListener('click', () => {
+                haptic();
+                autoSpeak = !autoSpeak;
+                try { localStorage.setItem(STORAGE_KEYS.autoSpeak, String(autoSpeak)); } catch {}
+                updateAutoSpeakUI();
+                showToast(autoSpeak ? 'เปิดอ่านออกเสียงอัตโนมัติ 🔊' : 'ปิดอ่านออกเสียงอัตโนมัติ 🔇');
+            });
+            autoSpeakToggle.addEventListener('change', () => {
+                autoSpeak = autoSpeakToggle.checked;
+                try { localStorage.setItem(STORAGE_KEYS.autoSpeak, String(autoSpeak)); } catch {}
+                updateAutoSpeakUI();
+            });
+
+            // Direction & Context
+            dirPills.forEach(p => {
+                p.addEventListener('click', () => {
+                    haptic();
+                    currentTextDir = p.dataset.dir;
+                    try { localStorage.setItem(STORAGE_KEYS.textDir, currentTextDir); } catch {}
+                    updateDirectionUI();
+                });
+            });
+            swapLangBtn.addEventListener('click', handleSwapLanguage);
+
+            contextPills.forEach(pill => {
+                pill.addEventListener('click', () => {
+                    haptic();
+                    currentContext = pill.dataset.context;
+                    contextPills.forEach(p => {
+                        p.className = 'context-pill shrink-0 min-h-[38px] px-4 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition active:scale-95';
+                    });
+                    pill.className = 'context-pill shrink-0 min-h-[38px] px-4 py-1.5 rounded-full text-xs font-bold bg-blue-600 text-white shadow-sm transition active:scale-95';
+                    if (sourceInput.value.trim() && getSavedApiKey()) runTextTranslation();
+                });
+            });
+
+            micLangPills.forEach(p => {
+                p.addEventListener('click', () => {
+                    haptic();
+                    currentMicLang = p.dataset.miclang;
+                    try { localStorage.setItem(STORAGE_KEYS.micLang, currentMicLang); } catch {}
+                    updateDirectionUI();
+                });
+            });
+
+            // Input Box Clear / Paste / Enter
+            sourceInput.addEventListener('input', syncInputControls);
+            sourceInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    runTextTranslation();
+                }
+            });
+            clearInputBtn.addEventListener('click', () => {
+                haptic();
+                sourceInput.value = '';
+                resultCard.classList.add('hidden');
+                textErrorCard.classList.add('hidden');
+                syncInputControls();
+                sourceInput.focus();
+            });
+            pasteInputBtn.addEventListener('click', async () => {
+                haptic();
+                try {
+                    if (navigator.clipboard && navigator.clipboard.readText) {
+                        const clip = await navigator.clipboard.readText();
+                        if (clip && clip.trim()) {
+                            sourceInput.value = clip.trim();
+                            syncInputControls();
+                            sourceInput.focus();
+                            showToast('วางข้อความแล้ว');
+                            return;
+                        }
+                    }
+                    sourceInput.focus();
+                    showToast('แตะค้างในช่องเพื่อกดวางข้อความ');
+                } catch {
+                    sourceInput.focus();
+                    showToast('แตะค้างในช่องเพื่อกดวางข้อความ');
+                }
+            });
+
+            translateBtn.addEventListener('click', () => { haptic(); runTextTranslation(); });
+            textMicBtn.addEventListener('click', () => startListening('text', currentMicLang));
+            promptOpenSettingsBtn.addEventListener('click', openSettingsModal);
+            retryTranslateBtn.addEventListener('click', () => { haptic(); runTextTranslation(); });
+            copyTextDiagBtn.addEventListener('click', () => { haptic(); copyToClipboard(lastTextDiag); showToast('คัดลอก Diagnostic Log แล้ว'); });
+
+            // Result Card Actions
+            resultSpeakBtn.addEventListener('click', () => { haptic(); if (lastResult) speakText(lastResult.translatedText, lastResult.targetLang, 1.0); });
+            resultSlowSpeakBtn.addEventListener('click', () => {
+                haptic();
+                if (!lastResult) return;
+                const zh = lastResult.targetLang === 'zh' ? lastResult.translatedText : lastResult.sourceText;
+                speakText(zh, 'zh', 0.7);
+            });
+            pronSlowSpeakBtn.addEventListener('click', () => { haptic(); if (lastResult) speakText(lastResult.translatedText, 'zh', 0.7); });
+            zhOriginSpeakBtn.addEventListener('click', () => { haptic(); if (lastResult) speakText(lastResult.sourceText, 'zh', 1.0); });
+            zhOriginSlowBtn.addEventListener('click', () => { haptic(); if (lastResult) speakText(lastResult.sourceText, 'zh', 0.7); });
+            pinyinLine.addEventListener('click', () => { haptic(); if (lastResult) speakText(lastResult.translatedText, 'zh', 0.85); });
+            resultCopyBtn.addEventListener('click', () => { haptic(); if (lastResult) { copyToClipboard(lastResult.translatedText); showToast('คัดลอกคำแปลแล้ว'); } });
+            copyThaiPronBtn.addEventListener('click', () => { haptic(); if (lastResult?.thaiPronunciation) { copyToClipboard(lastResult.thaiPronunciation); showToast('คัดลอกคำอ่านไทยแล้ว'); } });
+            resultFullscreenBtn.addEventListener('click', () => { haptic(); if (lastResult) openFullscreen(lastResult); });
+
+            // Quick Phrases
+            toggleManagePhrasesBtn.addEventListener('click', () => {
+                haptic();
+                isManagingPhrases = !isManagingPhrases;
+                toggleManagePhrasesBtn.textContent = isManagingPhrases ? 'เสร็จสิ้น' : 'จัดการ';
+                renderQuickPhrases();
+            });
+            resetPhrasesBtn.addEventListener('click', () => {
+                haptic();
+                quickPhrases = [...DEFAULT_PHRASES];
+                savePhrases();
+                renderQuickPhrases();
+                showToast('คืนค่าประโยคเริ่มต้นแล้ว');
+            });
+            openAddPhraseBtn.addEventListener('click', () => {
+                haptic();
+                newPhraseInput.value = '';
+                phraseModal.classList.remove('hidden');
+                setTimeout(() => newPhraseInput.focus(), 50);
+            });
+            const closePhraseModal = () => phraseModal.classList.add('hidden');
+            closePhraseModalBtn.addEventListener('click', closePhraseModal);
+            cancelPhraseBtn.addEventListener('click', closePhraseModal);
+            phraseModal.addEventListener('click', (e) => { if (e.target === phraseModal) closePhraseModal(); });
+            savePhraseBtn.addEventListener('click', () => {
+                haptic();
+                const val = newPhraseInput.value.trim();
+                if (!val) return;
+                quickPhrases.unshift(val);
+                savePhrases();
+                renderQuickPhrases();
+                closePhraseModal();
+                showToast('เพิ่มประโยคใช้บ่อยแล้ว');
+            });
+
+            // Conversation Mode
+            convoList.addEventListener('scroll', updateConvoScrollUI, { passive: true });
+            jumpLatestBtn.addEventListener('click', () => { haptic(); scrollConvoToBottom('smooth'); });
+            stopListeningBtn.addEventListener('click', () => { haptic(); if (recognition) recognition.stop(); resetMicUI(); });
+            micThBtn.addEventListener('click', () => startListening('convo-th', 'th-TH'));
+            micZhBtn.addEventListener('click', () => startListening('convo-zh', 'zh-CN'));
+            copyConvoDiagBtn.addEventListener('click', () => { haptic(); copyToClipboard(lastConvoDiag); showToast('คัดลอก Diagnostic Log แล้ว'); });
+            convoOpenSettingsBtn.addEventListener('click', openSettingsModal);
+
+            toggleConvoTypeBtn.addEventListener('click', () => {
+                haptic();
+                const wasNear = isNearConvoBottom;
+                convoTypeBox.classList.toggle('hidden');
+                if (!convoTypeBox.classList.contains('hidden')) {
+                    convoTypeInput.focus();
+                    if (wasNear) scrollConvoToBottom('smooth');
+                }
+            });
+            hideConvoTypeBtn.addEventListener('click', () => convoTypeBox.classList.add('hidden'));
+            ctypePills.forEach(p => {
+                p.addEventListener('click', () => {
+                    haptic();
+                    convoTypeDir = p.dataset.ctype;
+                    ctypePills.forEach(x => {
+                        x.className = x.dataset.ctype === convoTypeDir
+                            ? 'ctype-pill px-2.5 py-1 rounded-full text-[11px] font-bold bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-300 shadow-sm transition'
+                            : 'ctype-pill px-2.5 py-1 rounded-full text-[11px] font-semibold text-slate-600 dark:text-slate-400 transition';
+                    });
+                    convoTypeInput.placeholder = convoTypeDir === 'th-zh' ? 'พิมพ์ข้อความภาษาไทย...' : '输入中文... (พิมพ์ภาษาจีน)';
+                });
+            });
+            convoTypeInput.addEventListener('input', syncConvoInputControls);
+            clearConvoInputBtn.addEventListener('click', () => {
+                haptic();
+                convoTypeInput.value = '';
+                syncConvoInputControls();
+                convoTypeInput.focus();
+            });
+            convoTypeSendBtn.addEventListener('click', () => {
+                haptic();
+                const val = convoTypeInput.value.trim();
+                if (!val) return;
+                convoTypeInput.value = '';
+                syncConvoInputControls();
+                runConvoTranslation(val, convoTypeDir);
+            });
+            convoTypeInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') { e.preventDefault(); convoTypeSendBtn.click(); }
+            });
+            clearConvoBtn.addEventListener('click', () => {
+                haptic();
+                if (convoTurns.length === 0) return;
+                if (clearConvoBtn.dataset.confirming !== 'true') {
+                    clearConvoBtn.dataset.confirming = 'true';
+                    clearConvoBtn.textContent = 'ยืนยันล้าง?';
+                    clearConvoBtn.classList.add('text-red-500');
+                    clearTimeout(clearConvoConfirmTimer);
+                    clearConvoConfirmTimer = setTimeout(() => {
+                        clearConvoBtn.dataset.confirming = 'false';
+                        clearConvoBtn.textContent = 'ล้างแชท';
+                        clearConvoBtn.classList.remove('text-red-500');
+                    }, 3000);
+                    return;
+                }
+                clearTimeout(clearConvoConfirmTimer);
+                clearConvoBtn.dataset.confirming = 'false';
+                clearConvoBtn.textContent = 'ล้างแชท';
+                clearConvoBtn.classList.remove('text-red-500');
+                convoTurns = [];
+                saveConvoTurns();
+                convoErrorCard.classList.add('hidden');
+                renderConvoList({ scrollMode: 'none' });
+                showToast('ล้างหน้าแชทแล้ว');
+            });
+
+            // Fullscreen Modal
+            flipFullscreenBtn.addEventListener('click', () => {
+                haptic();
+                fullscreenData.flipped = !fullscreenData.flipped;
+                fullscreenContent.classList.toggle('rotate-180-smooth', fullscreenData.flipped);
+            });
+            closeFullscreenBtn.addEventListener('click', () => fullscreenModal.classList.add('hidden'));
+            fullscreenSpeakBtn.addEventListener('click', () => { haptic(); speakText(fullscreenData.zhAudioText, 'zh', 1.0); });
+            fullscreenSlowSpeakBtn.addEventListener('click', () => { haptic(); speakText(fullscreenData.zhAudioText, 'zh', 0.7); });
+
+            // History Drawer
+            openHistoryBtn.addEventListener('click', () => { haptic(); historyModal.classList.remove('hidden'); });
+            closeHistoryBtn.addEventListener('click', () => historyModal.classList.add('hidden'));
+            historyModal.addEventListener('click', (e) => { if (e.target === historyModal) historyModal.classList.add('hidden'); });
+            historySearchInput.addEventListener('input', renderHistory);
+            clearHistoryBtn.addEventListener('click', () => {
+                haptic();
+                if (historyData.length === 0) return;
+                if (clearHistoryBtn.dataset.confirming !== 'true') {
+                    clearHistoryBtn.dataset.confirming = 'true';
+                    clearHistoryBtn.textContent = 'ยืนยันล้างทั้งหมด?';
+                    clearTimeout(clearHistoryConfirmTimer);
+                    clearHistoryConfirmTimer = setTimeout(() => {
+                        clearHistoryBtn.dataset.confirming = 'false';
+                        clearHistoryBtn.textContent = 'ล้างทั้งหมด';
+                    }, 3000);
+                    return;
+                }
+                clearTimeout(clearHistoryConfirmTimer);
+                clearHistoryBtn.dataset.confirming = 'false';
+                clearHistoryBtn.textContent = 'ล้างทั้งหมด';
+                historyData = [];
+                saveHistory();
+                renderHistory();
+                showToast('ล้างประวัติการแปลแล้ว');
+            });
+
+            // Settings Modal
+            openSettingsBtn.addEventListener('click', () => { haptic(); openSettingsModal(); });
+            closeSettingsBtn.addEventListener('click', () => settingsModal.classList.add('hidden'));
+            settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) settingsModal.classList.add('hidden'); });
+
+            toggleApiKeyVisBtn.addEventListener('click', () => {
+                const isPw = apiKeyInput.type === 'password';
+                apiKeyInput.type = isPw ? 'text' : 'password';
+                eyeIcon.textContent = isPw ? '🙈' : '👁️';
+            });
+            modelSelect.addEventListener('change', () => {
+                customModelInput.classList.toggle('hidden', modelSelect.value !== 'custom');
+                try { localStorage.setItem(STORAGE_KEYS.modelSelect, modelSelect.value); } catch {}
+            });
+            customModelInput.addEventListener('input', () => {
+                try { localStorage.setItem(STORAGE_KEYS.customModel, cleanStr(customModelInput.value)); } catch {}
+            });
+            authMethodSelect.addEventListener('change', () => {
+                try { localStorage.setItem(STORAGE_KEYS.authMethod, authMethodSelect.value); } catch {}
+            });
+            autoFallbackToggle.addEventListener('change', () => {
+                autoFallback = autoFallbackToggle.checked;
+                fallbackModelsWrap.classList.toggle('opacity-50', !autoFallback);
+                try { localStorage.setItem(STORAGE_KEYS.autoFallback, String(autoFallback)); } catch {}
+            });
+            fallbackModelsInput.addEventListener('input', () => {
+                try { localStorage.setItem(STORAGE_KEYS.fallbackModels, fallbackModelsInput.value); } catch {}
+            });
+            saveTestKeyBtn.addEventListener('click', handleSaveAndTestKey);
+            clearKeyBtn.addEventListener('click', () => {
+                haptic();
+                try { localStorage.removeItem(STORAGE_KEYS.apiKey); } catch {}
+                apiKeyInput.value = '';
+                settingsTestFeedback.classList.add('hidden');
+                updateApiKeyUI();
+                showToast('ลบ API Key แล้ว');
+            });
+
+            themePills.forEach(p => {
+                p.addEventListener('click', () => { haptic(); applyTheme(p.dataset.theme, true); });
+            });
+            showTipsToggle.addEventListener('change', () => {
+                showTips = showTipsToggle.checked;
+                try { localStorage.setItem(STORAGE_KEYS.showTips, String(showTips)); } catch {}
+                if (lastResult) showResultCard(lastResult);
+            });
+            offsetPills.forEach(p => {
+                p.addEventListener('click', () => { haptic(); applyBadgeOffsetMode(p.dataset.offset, true); });
+            });
+
+            // Watch system theme change when in Auto mode
+            if (window.matchMedia) {
+                window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+                    if (themeMode === 'auto') applyTheme('auto', false);
+                });
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadLocalData();
+            renderQuickPhrases();
+            renderHistory();
+            renderConvoList({ scrollMode: 'force-instant' });
+            setupSpeechRecognition();
+            bindEvents();
+        });
+    </script>
+</body>
+</html>
