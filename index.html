@@ -125,8 +125,8 @@
                         译
                     </div>
                     <div>
-                        <h1 class="text-[16px] font-bold text-slate-900 dark:text-white leading-tight font-heading tracking-tight">แปลไทย ↔ จีน</h1>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">อัตโนมัติ • ตรงบริบท • ฝึกพูด</p>
+                        <h1 class="text-[16px] font-bold text-slate-900 dark:text-white leading-tight font-heading tracking-tight whitespace-nowrap">แปลไทย ↔ จีน</h1>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap">สลับภาษาได้ • ตรงบริบท • ฝึกพูด</p>
                     </div>
                 </div>
 
@@ -146,8 +146,8 @@
                     </button>
 
                     <button id="openSettingsBtn" type="button" title="ตั้งค่า" class="w-10 h-10 rounded-full flex items-center justify-center bg-slate-100 dark:bg-[#151f33] hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/70 dark:border-[#1e293b] transition active:scale-95 relative text-base">
-                        <span>⚙️</span>
-                        <span id="apiKeyStatusDot" class="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-white dark:border-[#111827]"></span>
+                    <button id="resultReverseBtn" type="button" title="สลับภาษาและลองแปลกลับ" class="min-h-[34px] px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/70 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 text-[11px] font-bold flex items-center gap-1 whitespace-nowrap shrink-0 active:scale-95 transition">
+                        <span>⇄</span><span>ลองแปลกลับ</span>
                     </button>
                 </div>
             </div>
@@ -339,12 +339,12 @@
                 <!-- Thai Pronunciation Highlight Box (for TH -> ZH) -->
                 <div id="thaiPronBox" class="hidden bg-blue-50/90 dark:bg-indigo-950/40 border border-blue-200/80 dark:border-indigo-900/70 rounded-2xl p-3.5 space-y-2">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-bold text-blue-800 dark:text-blue-300">🗣️ คำอ่านไทย (ไว้หัดพูด)</span>
-                        <div class="flex items-center gap-1.5">
-                            <button id="copyThaiPronBtn" type="button" title="คัดลอกคำอ่านไทย" class="h-8 px-2.5 rounded-xl bg-white dark:bg-[#151f33] text-slate-700 dark:text-slate-200 border border-blue-200/70 dark:border-[#1e293b] text-xs font-bold active:scale-95 transition">
+                        <span class="text-xs font-bold text-blue-800 dark:text-blue-300 whitespace-nowrap">🗣️ คำอ่านไทย (ไว้หัดพูด)</span>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button id="copyThaiPronBtn" type="button" title="คัดลอกคำอ่านไทย" class="h-8 px-2.5 rounded-xl bg-white dark:bg-[#151f33] text-slate-700 dark:text-slate-200 border border-blue-200/70 dark:border-[#1e293b] text-xs font-bold whitespace-nowrap shrink-0 active:scale-95 transition">
                                 📋 คัดลอก
                             </button>
-                            <button id="pronSlowSpeakBtn" type="button" title="ฟังช้า 0.7x" class="h-8 px-2.5 rounded-xl bg-white dark:bg-[#151f33] text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-[#1e293b] text-xs font-bold active:scale-95 transition flex items-center gap-1">
+                            <button id="pronSlowSpeakBtn" type="button" title="ฟังช้า 0.7x" class="h-8 px-2.5 rounded-xl bg-white dark:bg-[#151f33] text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-[#1e293b] text-xs font-bold whitespace-nowrap shrink-0 active:scale-95 transition flex items-center gap-1">
                                 <span>🐢</span><span>0.7x</span>
                             </button>
                         </div>
@@ -352,18 +352,19 @@
                     <p id="thaiPronText" class="text-xl font-bold text-slate-900 dark:text-white leading-relaxed break-words"></p>
                 </div>
 
-                <!-- Original Chinese Practice Sub-Card (shown when ZH -> TH) -->
-                <div id="zhOriginPracticeBox" class="hidden bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/60 rounded-2xl p-3.5 space-y-2">
-                    <div class="flex items-center justify-between gap-2 flex-wrap">
-                        <span class="text-xs font-bold text-rose-700 dark:text-rose-300">🗣️ ฝึกออกเสียงต้นฉบับจีน</span>
-                        <div class="flex items-center gap-1.5">
-                            <button id="zhOriginSpeakBtn" type="button" class="h-8 px-2.5 rounded-xl bg-white dark:bg-[#151f33] text-slate-700 dark:text-slate-200 border border-rose-200/70 dark:border-[#1e293b] text-xs font-bold active:scale-95 transition">
-                                🔊 1.0x
-                            </button>
-                            <button id="zhOriginSlowBtn" type="button" class="h-8 px-2.5 rounded-xl bg-white dark:bg-[#151f33] text-rose-700 dark:text-rose-300 border border-rose-200/70 dark:border-[#1e293b] text-xs font-bold active:scale-95 transition">
-                                🐢 0.7x
-                            </button>
-                        </div>
+                <!-- Compact Back-Translation Verification Box (✓ คำแปลย้อนกลับ) -->
+                <div id="backTransBox" class="hidden bg-slate-50/90 dark:bg-[#151f33] border border-slate-200/80 dark:border-[#1e293b] rounded-2xl px-3.5 py-2.5 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs text-slate-700 dark:text-slate-200 leading-snug break-words min-w-0 font-zh">
+                            <span class="font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">✓ คำแปลย้อนกลับ:</span>
+                            <span id="backTransText" class="font-semibold text-slate-900 dark:text-white"></span>
+                        </p>
+                        <button id="backTransReverseBtn" type="button" class="h-7 px-2.5 rounded-full bg-white dark:bg-[#111827] hover:bg-blue-50 dark:hover:bg-slate-800 text-blue-600 dark:text-blue-300 border border-slate-200/80 dark:border-[#1e293b] text-[11px] font-bold flex items-center gap-1 whitespace-nowrap shrink-0 active:scale-95 transition">
+                            <span>⇄</span><span>ลองแปลกลับ</span>
+                        </button>
+                    </div>
+                    <p id="nuanceNoteLine" class="hidden text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/60 dark:border-[#1e293b] leading-relaxed"></p>
+                </div>
                     </div>
                     <p id="zhOriginText" class="text-base font-bold text-slate-900 dark:text-white font-zh"></p>
                     <p id="zhOriginPinyin" class="text-xs text-rose-600 dark:text-rose-400 font-semibold"></p>
@@ -646,11 +647,29 @@
                             <label for="modelSelect" class="text-xs font-bold text-slate-700 dark:text-slate-300">โมเดลหลัก (Primary)</label>
                             <select id="modelSelect" class="w-full bg-slate-100 dark:bg-[#151f33] border border-slate-200 dark:border-[#1e293b] rounded-xl px-3 py-2.5 text-xs font-mono text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500">
                                 <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
-                                <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
-                                <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-                                <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+                                <option value="gemini-3.8-flash">gemini-3.8-flash</option>
                                 <option value="custom">กำหนดเอง...</option>
                             </select>
+                        </div>
+                    </div>
+
+                    <input id="customModelInput" type="text" placeholder="พิมพ์ชื่อโมเดล เช่น gemini-3.5-flash-lite" class="hidden w-full bg-slate-100 dark:bg-[#151f33] border border-slate-200 dark:border-[#1e293b] rounded-xl px-3 py-2.5 text-xs font-mono text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500">
+
+                    <!-- Auto-Retry & Fallback Toggle -->
+                    <div class="bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900/60 rounded-2xl p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <p class="text-xs font-bold text-slate-900 dark:text-white">สลับโมเดลสำรองอัตโนมัติ (แก้ 503)</p>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400">ลองซ้ำและสลับโมเดลทันทีเมื่อเซิร์ฟเวอร์หนาแน่น</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                <input id="autoFallbackToggle" type="checkbox" class="sr-only peer" checked>
+                                <div class="w-11 h-6 bg-slate-300 dark:bg-slate-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                            </label>
+                        </div>
+                        <div id="fallbackModelsWrap" class="space-y-1">
+                            <label for="fallbackModelsInput" class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">ลำดับโมเดลสำรอง (คั่นด้วยลูกน้ำ ,)</label>
+                            <input id="fallbackModelsInput" type="text" value="gemini-3.8-flash" class="w-full bg-white dark:bg-[#111827] border border-slate-200 dark:border-[#1e293b] rounded-xl px-3 py-2 text-[11px] font-mono text-slate-800 dark:text-slate-200 outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
                     </div>
 
@@ -810,7 +829,7 @@
 
         const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
         const DEFAULT_AUTH = 'x-goog-api-key';
-        const DEFAULT_FALLBACK_LIST = 'gemini-2.5-flash-lite, gemini-2.5-flash, gemini-2.0-flash';
+        const DEFAULT_FALLBACK_LIST = 'gemini-3.8-flash';
         const DEFAULT_PHRASES = [
             'ต้องเติมน้ำมันนะ',
             'เลิกงานแล้ว',
@@ -913,7 +932,6 @@
         const zhOriginSpeakBtn = document.getElementById('zhOriginSpeakBtn');
         const zhOriginSlowBtn = document.getElementById('zhOriginSlowBtn');
         const backTransBox = document.getElementById('backTransBox');
-        const backTransSubtitle = document.getElementById('backTransSubtitle');
         const backTransReverseBtn = document.getElementById('backTransReverseBtn');
         const backTransText = document.getElementById('backTransText');
         const nuanceNoteLine = document.getElementById('nuanceNoteLine');
@@ -1179,7 +1197,13 @@
                 autoFallbackToggle.checked = autoFallback;
                 fallbackModelsWrap.classList.toggle('opacity-50', !autoFallback);
 
-                fallbackModelsInput.value = localStorage.getItem(STORAGE_KEYS.fallbackModels) || DEFAULT_FALLBACK_LIST;
+                // Clean out deprecated 2.x fallback models if still saved locally
+                const savedFallbacks = localStorage.getItem(STORAGE_KEYS.fallbackModels) || '';
+                const hasDeprecated = /gemini-2\.(0|5)-flash/.test(savedFallbacks);
+                fallbackModelsInput.value = (!savedFallbacks || hasDeprecated) ? DEFAULT_FALLBACK_LIST : savedFallbacks;
+                if (hasDeprecated) {
+                    localStorage.setItem(STORAGE_KEYS.fallbackModels, DEFAULT_FALLBACK_LIST);
+                }
 
                 const sTheme = localStorage.getItem(STORAGE_KEYS.themeMode) || 'dark';
                 applyTheme(['auto', 'light', 'dark'].includes(sTheme) ? sTheme : 'dark', false);
@@ -1195,7 +1219,7 @@
 
                 authMethodSelect.value = localStorage.getItem(STORAGE_KEYS.authMethod) || DEFAULT_AUTH;
                 const savedModelSel = localStorage.getItem(STORAGE_KEYS.modelSelect) || DEFAULT_MODEL;
-                modelSelect.value = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash', 'custom'].includes(savedModelSel)
+                modelSelect.value = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'custom'].includes(savedModelSel)
                     ? savedModelSel
                     : DEFAULT_MODEL;
                 customModelInput.value = localStorage.getItem(STORAGE_KEYS.customModel) || '';
@@ -1388,7 +1412,7 @@
             return [429, 500, 502, 503, 504].includes(status) || errorCode === 'TIMEOUT';
         }
 
-        async function executeSingleFetch({ apiKey, authMethod, model, bodyPayload, timeoutMs = 18000 }) {
+        async function executeSingleFetch({ apiKey, authMethod, model, bodyPayload, timeoutMs = 15000 }) {
             const safeModel = cleanStr(model) || DEFAULT_MODEL;
             let url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(safeModel)}:generateContent`;
             const headers = { 'Content-Type': 'application/json' };
@@ -1445,7 +1469,7 @@
                 if (i > 0 && onStatus) {
                     onStatus(`คิวแน่น สลับไป ${shortModelName(model)}...`);
                 }
-                const res = await executeSingleFetch({ apiKey, authMethod, model, bodyPayload, timeoutMs: 18000 });
+                const res = await executeSingleFetch({ apiKey, authMethod, model, bodyPayload, timeoutMs: 15000 });
                 attempts.push({ model, status: res.status, errorCode: res.errorCode || '', message: res.message || '' });
 
                 if (res.ok) {
@@ -1461,7 +1485,7 @@
                 const retryModel = chain.length > 1 ? chain[1] : chain[0];
                 if (onStatus) onStatus(`รอสักครู่ ลองใหม่ด้วย ${shortModelName(retryModel)}...`);
                 await sleep(1500);
-                const finalRes = await executeSingleFetch({ apiKey, authMethod, model: retryModel, bodyPayload, timeoutMs: 18000 });
+                const finalRes = await executeSingleFetch({ apiKey, authMethod, model: retryModel, bodyPayload, timeoutMs: 15000 });
                 attempts.push({ model: retryModel + ' (retry)', status: finalRes.status, errorCode: finalRes.errorCode || '', message: finalRes.message || '' });
                 if (finalRes.ok) {
                     return { ok: true, json: finalRes.json, usedModel: retryModel, isFallback: retryModel !== primary, attempts };
@@ -1611,11 +1635,11 @@ ${dirRule}
             // Back-Translation Verification Box
             if (showBackTrans && res.backTranslation) {
                 backTransSubtitle.textContent = isTargetZh
-                    ? 'ความหมายเมื่อแปลกลับเป็นไทย'
-                    : 'ความหมายเมื่อแปลกลับเป็นจีน';
+            // Compact Back-Translation Verification Box
+            if (showBackTrans && res.backTranslation) {
                 backTransText.textContent = res.backTranslation;
                 if (res.nuanceNote) {
-                    nuanceNoteLine.textContent = `💬 ข้อสังเกตบริบท: ${res.nuanceNote}`;
+                    nuanceNoteLine.textContent = `💡 ${res.nuanceNote}`;
                     nuanceNoteLine.classList.remove('hidden');
                 } else {
                     nuanceNoteLine.classList.add('hidden');
